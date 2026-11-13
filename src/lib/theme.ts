@@ -37,3 +37,7 @@ export function saveThemeChoice(storage: ThemeStorage, theme: Theme): void {
     } catch {
     }
 }
+
+export function shouldFollowSystem(stored: Theme | null, toggledThisVisit: boolean): boolean {
+    return stored === null && !toggledThisVisit;
+}
