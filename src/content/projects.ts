@@ -11,6 +11,10 @@ type Project = {
 
 export const projectsIntroduction = "What I’ve built.";
 
+export function downloadsLabel(count: number): string {
+    return `${count.toLocaleString("en-US")} ${count === 1 ? "download" : "downloads"}`;
+}
+
 export function projectsDescription(list: { label: string }[]): string {
     const labels = list.slice(0, 3).map((project) => project.label);
     const joined = labels.length < 3 ? labels.join(" and ") : `${labels.slice(0, -1).join(", ")}, and ${labels.at(-1)}`;
