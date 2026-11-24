@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { createPageMetadata } from "@/lib/site-metadata";
 import LinkIcon from "@/components/link-icon";
 import ThemeToggle from "@/components/theme-toggle";
 import ThunderstoreDownloads from "@/components/thunderstore-downloads";
 import { projects, projectsDescription, projectsIntroduction } from "@/content/projects";
 import downloads from "@/content/thunderstore.generated.json";
+import { newTabProps } from "@/lib/links";
 
 const thunderstoreDownloads: Record<string, number> = downloads;
 
@@ -30,7 +32,7 @@ export default function Projects() {
                         <li className="work-entry" key={project.href}>
                             <div className="project-heading">
                                 <h2 className="project-name">
-                                    {project.name}
+                                    {project.titleHref ? <Link className="project-name-link" href={project.titleHref}>{project.name}</Link> : project.name}
                                     {project.status && <span className="project-status">{project.status}</span>}
                                     {project.thunderstoreHref && thunderstoreDownloads[project.thunderstoreHref] !== undefined && (
                                         <ThunderstoreDownloads
@@ -39,11 +41,7 @@ export default function Projects() {
                                         />
                                     )}
                                 </h2>
-                                {project.image.srcInLightTheme && <ThemeToggle hint={false} />}
-                                <a className="project-link" href={project.href} aria-label={`${project.name} on GitHub`}>
-                                    <LinkIcon name="github" />
-                                    GitHub
-                                </a>
+                                {project.image.srcInLightTheme && <ThemeToggle hint />}
                             </div>
                             {project.image.srcInLightTheme && (
                                 <ProjectImage
@@ -61,6 +59,12 @@ export default function Projects() {
                             />
                             <p>{project.description}</p>
                             <p className="work-meta">{project.technologies}</p>
+                            <div className="project-links">
+                                <a href={project.href} {...newTabProps(project.href)} aria-label={`${project.name} on GitHub`}>
+                                    <LinkIcon name="github" />
+                                    GitHub
+                                </a>
+                            </div>
                         </li>
                     ))}
                 </ul>

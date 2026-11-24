@@ -5,6 +5,7 @@ type Project = {
     description: string;
     technologies: string;
     href: string;
+    titleHref?: string;
     thunderstoreHref?: string;
     image: { src: string; alt: string; srcInLightTheme?: string };
 };
@@ -25,7 +26,7 @@ export const projects: Project[] = [
     {
         name: "LLM Inference Optimization Lab",
         label: "LLM inference benchmarks",
-        description: "I built a GPU model-serving setup and an asynchronous benchmarking framework to study how configuration choices affect latency and throughput. I experiment with concurrency, token budgets, and KV cache reuse, and analyze the results with server metrics and GPU profiling.",
+        description: "I set up a dedicated GPU server and an asynchronous benchmarking framework to study how configuration choices affect latency and throughput. I experiment with concurrency, token budgets, and KV cache reuse, and analyze the results with server metrics and GPU profiling.",
         technologies: "Python, vLLM, Modal, Prometheus, PyTorch Profiler",
         href: "https://github.com/malcolmshi123/llm-inference-optimization-lab",
         image: { src: "/projects/llm-inference-optimization-lab.webp", alt: "System architecture diagram: a Python benchmark client streams requests from a vLLM server on Modal GPUs, and the results and Prometheus metrics feed offline analysis" },
@@ -40,11 +41,12 @@ export const projects: Project[] = [
         image: { src: "/projects/gojobracken.webp", alt: "Gojo standing in the Lethal Company ship, surrounded by a blue aura" },
     },
     {
-        name: "Personal Website",
+        name: "malcolmshi.ca",
         label: "this site",
-        description: "I designed and built this site to bring my faith, work, writing, and photos together in one place. It’s a static Next.js site on Vercel that pulls my latest Medium posts every day and sends messages through Formspree.",
+        description: "I built this site to bring my faith, work, writing, and photos together in one place!",
         technologies: "TypeScript, Next.js, Vercel, Formspree",
         href: "https://github.com/malcolmshi123/personal-website",
+        titleHref: "/",
         image: { src: "/projects/personal-website.webp", srcInLightTheme: "/projects/personal-website-dark.webp", alt: "The landing page of this website" },
     },
 ];
