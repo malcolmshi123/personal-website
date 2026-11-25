@@ -1,6 +1,13 @@
+export function thunderstoreKey(href: string): string {
+    return new URL(href).pathname.split("/").filter(Boolean).slice(-2).join("/");
+}
+
+export function metricsUrl(key: string): string {
+    return `https://thunderstore.io/api/v1/package-metrics/${key}/`;
+}
+
 export function liveDownloadsPath(thunderstoreHref: string): string {
-    const [team, name] = new URL(thunderstoreHref).pathname.split("/").filter(Boolean).slice(-2);
-    return `/api/thunderstore?package=${team}/${name}`;
+    return `/api/thunderstore?package=${thunderstoreKey(thunderstoreHref)}`;
 }
 
 export function newerDownloads(current: number, response: unknown): number {

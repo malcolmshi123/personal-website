@@ -1,14 +1,4 @@
-export function thunderstoreHrefs(projectsSource) {
-    return [...projectsSource.matchAll(/thunderstoreHref:\s*"([^"]+)"/g)].map((match) => match[1]);
-}
-
-export function thunderstoreKey(href) {
-    return new URL(href).pathname.split("/").filter(Boolean).slice(-2).join("/");
-}
-
-export function metricsUrl(key) {
-    return `https://thunderstore.io/api/v1/package-metrics/${key}/`;
-}
+import { metricsUrl, thunderstoreKey } from "../src/lib/thunderstore.ts";
 
 export async function loadDownloads({ hrefs, fetchJson, fallback }) {
     const downloads = {};
