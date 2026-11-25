@@ -2,26 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { photoSource, photoSourceSet, shuffled, type GalleryPhoto } from "@/content/photos";
+import { columnsForWidth, placeInColumns } from "@/lib/photo-layout";
 
 const rowsPerBatch = 6;
 const boardSizes = "(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 320px";
-
-function columnsForWidth(width: number): number {
-    if (width <= 760) {
-        return 2;
-    }
-    return width <= 1100 ? 3 : 4;
-}
-
-function placeInColumns(photos: GalleryPhoto[], count: number): GalleryPhoto[][] {
-    const columns = Array.from({ length: count }, () => ({ photos: [] as GalleryPhoto[], height: 0 }));
-    for (const photo of photos) {
-        const shortest = columns.reduce((low, column) => (column.height < low.height ? column : low));
-        shortest.photos.push(photo);
-        shortest.height += photo.height / photo.width;
-    }
-    return columns.map((column) => column.photos);
-}
 
 function trimToShortestColumn(board: HTMLDivElement, hasMore: boolean) {
     const columns = [...board.querySelectorAll<HTMLDivElement>(".photo-board-column")];

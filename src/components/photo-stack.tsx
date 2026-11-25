@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { photoSource, photoSourceSet, seenPhotos, shuffled, tastedPhotos, type GalleryPhoto } from "@/content/photos";
+import { createDealer, tossFrontCard, type DealtCard } from "@/lib/photo-layout";
 
 const piles = [
     { label: "tasted", photos: tastedPhotos },
@@ -13,28 +14,15 @@ const stackSizes = "(max-width: 760px) 60vw, 380px";
 const slotCount = 4;
 const tossMs = 300;
 
-type Card = { key: number; photo: GalleryPhoto; label: string; slot: number };
-
-function dealer() {
-    const shuffledPiles = piles.map(() => [] as GalleryPhoto[]);
-    let dealt = 0;
-    return (slot: number): Card => {
-        const pileIndex = dealt % piles.length;
-        if (shuffledPiles[pileIndex].length === 0) {
-            shuffledPiles[pileIndex] = shuffled(piles[pileIndex].photos);
-        }
-        dealt += 1;
-        return { key: dealt, photo: shuffledPiles[pileIndex].pop()!, label: piles[pileIndex].label, slot };
-    };
-}
+type Card = DealtCard<GalleryPhoto>;
 
 export default function PhotoStack() {
-    const deal = useRef<ReturnType<typeof dealer> | null>(null);
+    const deal = useRef<((slot: number) => Card) | null>(null);
     const [cards, setCards] = useState<Card[]>([]);
     const [hasTurned, setHasTurned] = useState(false);
 
     useEffect(() => {
-        deal.current = dealer();
+        deal.current = createDealer(piles, shuffled);
         const dealNext = deal.current;
         setCards(Array.from({ length: slotCount }, (_, slot) => dealNext(slot)));
     }, []);
@@ -51,10 +39,7 @@ export default function PhotoStack() {
         }
         const tossed = front?.key;
         const incoming = deal.current(slotCount - 1);
-        setCards((current) => [
-            ...current.filter((card) => card.slot >= 0).map((card) => ({ ...card, slot: card.slot - 1 })),
-            incoming,
-        ]);
+        setCards((current) => tossFrontCard(current, incoming));
         setHasTurned(true);
         window.setTimeout(() => setCards((current) => current.filter((card) => card.key !== tossed)), tossMs);
     }
