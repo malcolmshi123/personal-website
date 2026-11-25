@@ -18,3 +18,5 @@ Thumbs.db
 
 src/content/blog-feed.generated.json
 src/content/thunderstore.generated.json
+
+photo-inbox/
