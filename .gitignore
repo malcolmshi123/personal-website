@@ -20,3 +20,8 @@ src/content/blog-feed.generated.json
 src/content/thunderstore.generated.json
 
 photo-inbox/
+
+AGENTS.md
+.claude/
+.impeccable/
+docs/
