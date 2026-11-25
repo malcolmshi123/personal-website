@@ -43,20 +43,19 @@ export default function Projects() {
                                 </h2>
                                 {project.image.srcInLightTheme && <ThemeToggle hint />}
                             </div>
-                            {project.image.srcInLightTheme && (
-                                <ProjectImage
-                                    className="project-image shows-in-light-theme"
-                                    src={project.image.srcInLightTheme}
-                                    alt={project.image.alt}
-                                    loading="eager"
-                                />
+                            {project.image.srcInLightTheme ? (
+                                <div className="project-image-pair">
+                                    <ProjectImage
+                                        className="project-image shows-in-light-theme"
+                                        src={project.image.srcInLightTheme}
+                                        alt={project.image.alt}
+                                        loading="eager"
+                                    />
+                                    <ProjectImage className="project-image shows-in-dark-theme" src={project.image.src} alt={project.image.alt} loading="eager" />
+                                </div>
+                            ) : (
+                                <ProjectImage className="project-image" src={project.image.src} alt={project.image.alt} loading="lazy" />
                             )}
-                            <ProjectImage
-                                className={project.image.srcInLightTheme ? "project-image shows-in-dark-theme" : "project-image"}
-                                src={project.image.src}
-                                alt={project.image.alt}
-                                loading={project.image.srcInLightTheme ? "eager" : "lazy"}
-                            />
                             <p>{project.description}</p>
                             <p className="work-meta">{project.technologies}</p>
                             <div className="project-links">
