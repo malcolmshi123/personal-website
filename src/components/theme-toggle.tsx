@@ -31,6 +31,15 @@ function currentTheme(): Theme {
 
 const themeChangeEvent = "theme-toggle-change";
 
+const themeFadeMs = 800;
+let themeSwitchTimer: number | undefined;
+
+function markThemeSwitching(root: HTMLElement) {
+    root.dataset.themeSwitching = "";
+    window.clearTimeout(themeSwitchTimer);
+    themeSwitchTimer = window.setTimeout(() => delete root.dataset.themeSwitching, themeFadeMs);
+}
+
 export default function ThemeToggle({ hint = false }: { hint?: boolean }) {
     const [theme, setTheme] = useState<Theme | null>(null);
     const maskId = `moon-cut-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -90,6 +99,7 @@ export default function ThemeToggle({ hint = false }: { hint?: boolean }) {
     function switchTheme() {
         const chosen = nextTheme(currentTheme());
         const root = document.documentElement;
+        markThemeSwitching(root);
         root.dataset.theme = chosen;
         root.dataset.themeToggled = "true";
 
