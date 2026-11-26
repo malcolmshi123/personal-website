@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { columnsForWidth, createDealer, placeInColumns, tossFrontCard } from "../src/lib/photo-layout.ts";
+import { columnsForWidth, createDealer, placeInColumns, swipeDirection, swipeDistancePx, swipeSpeedPxPerMs, tossFrontCard } from "../src/lib/photo-layout.ts";
 
 const tall = (id) => ({ id, width: 600, height: 800 });
 const wide = (id) => ({ id, width: 800, height: 600 });
@@ -109,4 +109,19 @@ test("a card already on its way out is dropped by the next toss", () => {
     cards = tossFrontCard(cards, deal(3));
     cards = tossFrontCard(cards, deal(3));
     assert.deepEqual(cards.map((card) => [card.key, card.slot]), [[2, -1], [3, 0], [4, 1], [5, 2], [6, 3]]);
+});
+
+test("a slow drag shorter than the swipe distance springs back, and one that reaches it tosses that way", () => {
+    assert.equal(swipeDirection(0, 0), null);
+    assert.equal(swipeDirection(swipeDistancePx - 1, 0.1), null);
+    assert.equal(swipeDirection(-(swipeDistancePx - 1), -0.1), null);
+    assert.equal(swipeDirection(swipeDistancePx, 0), "right");
+    assert.equal(swipeDirection(-swipeDistancePx, 0), "left");
+});
+
+test("a quick flick tosses the card even when it moved only a little", () => {
+    assert.equal(swipeDirection(20, swipeSpeedPxPerMs), "right");
+    assert.equal(swipeDirection(-20, -swipeSpeedPxPerMs), "left");
+    // A flick that ends back where it started still goes the way it was moving.
+    assert.equal(swipeDirection(0, -swipeSpeedPxPerMs), "left");
 });

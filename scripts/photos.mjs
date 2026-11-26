@@ -28,3 +28,10 @@ export function photoId(folder, filename) {
     const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     return [folder, baseName(filename)].filter(Boolean).map(slug).join("-");
 }
+
+// The Gallery's "updated" date only moves when the photos themselves change (added, removed, renamed, or re-edited),
+// so rebuilding the same inbox keeps it. `previous` is the last gallery.json, or null.
+export function updatedDate(previous, photos, today) {
+    const unchanged = previous?.updated && JSON.stringify(previous.photos) === JSON.stringify(photos);
+    return unchanged ? previous.updated : today;
+}

@@ -42,6 +42,21 @@ export function createDealer<T>(piles: Pile<T>[], shuffle: (photos: readonly T[]
     };
 }
 
+export type SwipeDirection = "left" | "right";
+
+// A swipe tosses the card once it has moved this far, or flicked this fast, sideways; anything less springs back.
+export const swipeDistancePx = 50;
+export const swipeSpeedPxPerMs = 0.4;
+
+// Which way a sideways drag tosses the front card, or null when it should spring back into place.
+export function swipeDirection(offsetX: number, speedPxPerMs: number): SwipeDirection | null {
+    if (Math.abs(offsetX) < swipeDistancePx && Math.abs(speedPxPerMs) < swipeSpeedPxPerMs) {
+        return null;
+    }
+    // A flick that ends where it started still goes the way it was moving.
+    return (offsetX || speedPxPerMs) < 0 ? "left" : "right";
+}
+
 // The front card goes to slot -1 to be tossed away, every other card moves up one slot, and `incoming` joins at the
 // back. A card already on its way out from an earlier toss is dropped.
 export function tossFrontCard<T>(cards: DealtCard<T>[], incoming: DealtCard<T>): DealtCard<T>[] {
