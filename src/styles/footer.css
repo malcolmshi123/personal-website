@@ -7,7 +7,7 @@
 .hill-wave {
     display: block;
     width: 100%;
-    height: clamp(40px, 6vw, 90px);
+    height: clamp(28px, min(6vw, 5svh), 90px);
     margin-bottom: -1px;
 }
 
@@ -28,46 +28,44 @@
     gap: 16px 32px;
     max-width: 1280px;
     margin-inline: auto;
-    padding: 20px clamp(20px, 5vw, 72px) 40px;
+    padding: clamp(14px, 2.5svh, 20px) clamp(20px, 5vw, 72px) clamp(16px, 3svh, 40px);
 }
 
 .site-footer-copyright {
     justify-self: start;
     margin: 0;
     color: var(--ground-soft);
-    font-size: 14px;
+    font-size: 15px;
+    white-space: nowrap;
 }
 
 .site-footer-verse {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .site-footer-verse-text {
     color: var(--ground-ink);
 }
 
+.site-footer-verse-reference {
+    white-space: nowrap;
+}
+
 .site-footer-links {
     display: flex;
     justify-self: end;
-    gap: 8px;
-    margin: 0 -8px 0 0;
+    margin: -5px -15.5px -5px 0;
     padding: 0;
     list-style: none;
 }
 
 .site-footer-links a {
     display: flex;
-    padding: 8px;
-}
-
-.site-footer-links .link-icon {
-    height: 17px;
-}
-
-.site-footer-links .link-icon-github,
-.site-footer-links .link-icon-resume {
-    height: 18px;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .site-footer a {
@@ -89,9 +87,13 @@
         justify-items: start;
     }
 
+    .site-footer-verse-reference {
+        display: block;
+    }
+
     .site-footer-links {
         justify-self: start;
-        margin: 0 0 0 -8px;
+        margin: -5px 0 -5px -14px;
     }
 }
 

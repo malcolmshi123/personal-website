@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { captionFromFilename, duplicatePhotoIds, photoId, readsAsPhoto } from "./photos.mjs";
+import { captionFromFilename, duplicatePhotoIds, photoId, readsAsPhoto, updatedDate } from "./photos.mjs";
 
 const inbox = "photo-inbox";
 const outputDirectory = "public/photos/board";
 const listFile = "src/content/gallery.json";
-const widths = [640, 1280];
+const widths = [320, 640, 1280];
 const allowEmpty = process.argv.includes("--allow-empty");
 
 async function listPhotos(directory, folder = "") {
@@ -66,6 +66,12 @@ if (duplicates.length > 0) {
     ].join("\n"));
 }
 
+let previous = null;
+try {
+    previous = JSON.parse(await readFile(listFile, "utf8"));
+} catch {
+}
+
 await rm(outputDirectory, { recursive: true, force: true });
 await mkdir(outputDirectory, { recursive: true });
 
@@ -80,7 +86,8 @@ for (const photo of found) {
 }
 
 photos.sort((a, b) => a.id.localeCompare(b.id));
-await writeFile(listFile, `${JSON.stringify(photos, null, 4)}\n`);
+const updated = updatedDate(previous, photos, new Date().toLocaleDateString("en-CA"));
+await writeFile(listFile, `${JSON.stringify({ updated, photos }, null, 4)}\n`);
 
 console.log(`Wrote ${photos.length} photos to ${outputDirectory} and ${listFile}.`);
 if (skipped.length) {

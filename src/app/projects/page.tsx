@@ -18,7 +18,19 @@ export const metadata = createPageMetadata(
 type ProjectImageProps = { className: string; src: string; alt: string; loading: "lazy" | "eager" };
 
 function ProjectImage({ className, src, alt, loading }: ProjectImageProps) {
-    return <img className={className} src={src} alt={alt} width={1280} height={720} loading={loading} decoding="async" />;
+    return (
+        <img
+            className={className}
+            src={src}
+            srcSet={`${src.replace(/\.webp$/, "-800.webp")} 800w, ${src} 1280w`}
+            sizes="(max-width: 800px) calc(100vw - 40px), 760px"
+            alt={alt}
+            width={1280}
+            height={720}
+            loading={loading}
+            decoding="async"
+        />
+    );
 }
 
 export default function Projects() {
@@ -34,14 +46,14 @@ export default function Projects() {
                                 <h2 className="project-name">
                                     {project.titleHref ? <Link className="project-name-link" href={project.titleHref}>{project.name}</Link> : project.name}
                                     {project.status && <span className="project-status">{project.status}</span>}
-                                    {project.thunderstoreHref && thunderstoreDownloads[project.thunderstoreHref] !== undefined && (
-                                        <ThunderstoreDownloads
-                                            thunderstoreHref={project.thunderstoreHref}
-                                            buildCount={thunderstoreDownloads[project.thunderstoreHref]}
-                                        />
-                                    )}
                                 </h2>
-                                {project.image.srcInLightTheme && <ThemeToggle hint />}
+                                {project.thunderstoreHref && thunderstoreDownloads[project.thunderstoreHref] !== undefined && (
+                                    <ThunderstoreDownloads
+                                        thunderstoreHref={project.thunderstoreHref}
+                                        buildCount={thunderstoreDownloads[project.thunderstoreHref]}
+                                    />
+                                )}
+                                {project.image.srcInLightTheme && <ThemeToggle />}
                             </div>
                             {project.image.srcInLightTheme ? (
                                 <div className="project-image-pair">

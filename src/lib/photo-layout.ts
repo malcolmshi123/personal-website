@@ -34,6 +34,18 @@ export function createDealer<T>(piles: Pile<T>[], shuffle: (photos: readonly T[]
     };
 }
 
+export type SwipeDirection = "left" | "right";
+
+export const swipeDistancePx = 50;
+export const swipeSpeedPxPerMs = 0.4;
+
+export function swipeDirection(offsetX: number, speedPxPerMs: number): SwipeDirection | null {
+    if (Math.abs(offsetX) < swipeDistancePx && Math.abs(speedPxPerMs) < swipeSpeedPxPerMs) {
+        return null;
+    }
+    return (offsetX || speedPxPerMs) < 0 ? "left" : "right";
+}
+
 export function tossFrontCard<T>(cards: DealtCard<T>[], incoming: DealtCard<T>): DealtCard<T>[] {
     return [...cards.filter((card) => card.slot >= 0).map((card) => ({ ...card, slot: card.slot - 1 })), incoming];
 }

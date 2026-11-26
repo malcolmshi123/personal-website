@@ -54,24 +54,6 @@
     transition: transform 160ms var(--ease-out), color var(--theme-fade);
 }
 
-.theme-toggle-hint {
-    color: var(--ink-soft);
-    font-family: var(--font-heading);
-    font-size: 15px;
-    font-style: italic;
-    white-space: nowrap;
-    transition: color 200ms var(--ease-out), opacity 200ms var(--ease-out), display 200ms var(--ease-out) allow-discrete;
-}
-
-.theme-toggle:hover .theme-toggle-hint {
-    color: var(--brick);
-}
-
-:root[data-theme-toggled] .theme-toggle-hint {
-    display: none;
-    opacity: 0;
-}
-
 :root:not([data-theme]) .theme-toggle {
     display: none;
 }
@@ -148,10 +130,6 @@
         padding-left: 4px;
     }
 
-    .theme-toggle-hint {
-        font-size: 14px;
-    }
-
     .menu-toggle {
         display: inline-flex;
         gap: 6px;
@@ -207,11 +185,13 @@
     animation-delay: 2s;
 }
 
-.site-navigation a {
+.site-navigation a,
+.wordmark {
     position: relative;
 }
 
-.site-navigation a::after {
+.site-navigation a::after,
+.wordmark::after {
     position: absolute;
     right: 4px;
     bottom: 0;
@@ -225,6 +205,12 @@
     transition: opacity 150ms ease, transform 0s linear 150ms;
 }
 
+.wordmark::after {
+    right: 0;
+    bottom: -1.6px;
+    left: 0;
+}
+
 .site-navigation a[aria-current="page"]::after {
     opacity: 1;
     transform: none;
@@ -232,7 +218,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .site-navigation a:not([aria-current]):hover::after {
+    .site-navigation a:not([aria-current]):hover::after,
+    .wordmark:hover::after {
         opacity: 0.45;
         transform: scaleX(1);
         transition: transform 250ms var(--ease-out), opacity 0s;
