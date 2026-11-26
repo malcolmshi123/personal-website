@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { captionFromFilename, duplicatePhotoIds, photoId, readsAsPhoto } from "../scripts/photos.mjs";
+import { captionFromFilename, duplicatePhotoIds, photoId, readsAsPhoto, updatedDate } from "../scripts/photos.mjs";
 
 test("captions come from filenames with dashes as spaces", () => {
     assert.equal(captionFromFilename("ichiran-ramen.jpg"), "ichiran ramen");
@@ -36,4 +36,15 @@ test("filenames that would share a photo id are grouped so the build can name th
     ]);
     assert.deepEqual(duplicates, [["food/chicken-parm.jpg", "food/Chicken_Parm.png"]]);
     assert.deepEqual(duplicatePhotoIds([{ id: "a", source: "a.jpg" }]), []);
+});
+
+test("the gallery's updated date only moves when the photos change", () => {
+    const photos = [{ id: "places-mount-fuji", caption: "mount fuji" }];
+    const previous = { updated: "2026-11-30", photos };
+    assert.equal(updatedDate(previous, [...photos], "2026-12-25"), "2026-11-30");
+    assert.equal(updatedDate(previous, [{ id: "places-mount-fuji", caption: "fuji" }], "2026-12-25"), "2026-12-25");
+    assert.equal(updatedDate(previous, [...photos, { id: "food-souvlaki", caption: "souvlaki" }], "2026-12-25"), "2026-12-25");
+    // No earlier list, or the old shape with no date: this build sets the first one.
+    assert.equal(updatedDate(null, photos, "2026-12-25"), "2026-12-25");
+    assert.equal(updatedDate(photos, photos, "2026-12-25"), "2026-12-25");
 });

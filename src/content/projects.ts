@@ -30,10 +30,10 @@ export const projects: Project[] = [
     {
         name: "LLM Inference Optimization Lab",
         label: "LLM inference benchmarks",
-        description: "I set up a dedicated GPU server and an asynchronous benchmarking framework to study how configuration choices affect latency and throughput. I experiment with concurrency, token budgets, and KV cache reuse, and analyze the results with server metrics and GPU profiling.",
-        technologies: "Python, vLLM, Modal, Prometheus, PyTorch Profiler",
+        description: "I set up a dedicated GPU server and a benchmarking pipeline with AIPerf to study how configuration choices affect latency and throughput. I compare scheduling budgets and KV cache reuse on questions about public SEC filings, and analyze the results with server metrics and GPU profiling.",
+        technologies: "Python, vLLM, Modal, AIPerf, Prometheus, PyTorch Profiler",
         href: "https://github.com/malcolmshi123/llm-inference-optimization-lab",
-        image: { src: "/projects/llm-inference-optimization-lab.webp", alt: "System architecture diagram: a Python benchmark client streams requests from a vLLM server on Modal GPUs, and the results and Prometheus metrics feed offline analysis" },
+        image: { src: "/projects/llm-inference-optimization-lab.webp", alt: "System architecture diagram: AIPerf on Windows sends authenticated streaming requests to vLLM on a Modal A10 GPU, and client results, Prometheus metrics, and worker traces feed offline validation" },
     },
     {
         name: "GojoBracken",

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { projectsDescription } from "../../src/content/projects.ts";
@@ -54,25 +55,27 @@ test("the blog lists Medium posts newest first with Medium titles, short months,
     assert.doesNotMatch(html, /my testimony!/);
     assert.match(text, /Nov 18, 2026/);
     assert.match(text, /Nov 26, 2024/);
-    assert.match(html, /<p class="article-meta">A Short Devo · 5 min<\/p>/);
-    assert.match(html, /<p class="article-meta">the extended version · 6 min<\/p>/);
+    // What the post is and how long it takes on one line, and the date quietly on its own line below.
+    assert.match(html, /<p class="article-meta">A Short Devo · 5 min<\/p><p class="article-date"><time[^>]*>Nov 18, 2026<\/time><\/p>/);
+    assert.match(html, /<p class="article-meta">the extended version · 6 min<\/p><p class="article-date"><time[^>]*>Nov 26, 2024<\/time><\/p>/);
     assert.doesNotMatch(html, /article-duration/);
     assert.doesNotMatch(text, /min read/);
     assert.doesNotMatch(text, /November/);
 });
 
-test("blog links say Read without mentioning Medium", async () => {
+test("each blog post is one link: its title, stretched over the whole post, without mentioning Medium", async () => {
     const page = await readExport("blog.html");
     const html = page.slice(page.indexOf('class="article-list"'), page.indexOf("</ul>", page.indexOf('class="article-list"')));
-    const links = [...html.matchAll(/<a class="article-link"([^>]*)>([\s\S]*?)<\/a>/g)];
+    const posts = html.split("<li>").slice(1);
 
-    assert.ok(links.length >= 2);
-    for (const [, attributes, label] of links) {
-        assert.match(label, /^Read <span aria-hidden="true">↗<\/span>$/);
-        assert.match(attributes, /aria-label="Read [^"]+"/);
-        assert.doesNotMatch(attributes, /Medium/);
+    assert.ok(posts.length >= 2);
+    for (const post of posts) {
+        assert.equal([...post.matchAll(/<a /g)].length, 1, post);
     }
-    assert.doesNotMatch(html, /Medium ·|on Medium/);
+    assert.doesNotMatch(html, /article-link|Medium ·|on Medium/);
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".article-list article", "position", "relative");
+    assertDeclaration(styles, ".article-list h2 a::after", "inset", "0");
 });
 
 test("each blog post shows its Medium preview image", async () => {
@@ -87,7 +90,8 @@ test("each blog post shows its Medium preview image", async () => {
         assert.match(image, /srcSet="[^"]+ 440w, [^"]+resize:fit:880\/[^"]+ 880w"/i);
         assert.match(image, /sizes="\(max-width: 600px\) 100vw, 220px"/);
         assert.match(image, /alt=""/);
-        assert.match(image, /loading="lazy"/);
+        // The blog fits one screen, so every preview is in view on load and none waits to be scrolled to.
+        assert.doesNotMatch(image, /loading="lazy"/);
     }
     assert.doesNotMatch(html, /_\/stat/);
 });
@@ -107,7 +111,7 @@ test("the projects page lists the three projects in order, with tech, status, an
     assert.deepEqual(names, ["LLM Inference Optimization Lab", "GojoBracken", "malcolmshi.ca"]);
     assert.match(text, /C#, Unity, Blender/);
     assert.match(text, /TypeScript, Next\.js, Vercel, Formspree/);
-    assert.match(text, /Python, vLLM, Modal, Prometheus, PyTorch Profiler/);
+    assert.match(text, /Python, vLLM, Modal, AIPerf, Prometheus, PyTorch Profiler/);
     assert.doesNotMatch(html, /TFTeacher|tfteacher/);
     for (const repo of ["llm-inference-optimization-lab", "GojoBracken", "personal-website"]) {
         assert.match(html, new RegExp(`href="https://github\\.com/malcolmshi123/${repo}"`));
@@ -119,7 +123,7 @@ test("each project shows its title, then its photo, then the new description", a
     const html = await readExport("projects.html");
     const entries = [...html.matchAll(/<li class="work-entry">([\s\S]*?)<\/li>/g)].map((match) => match[1]);
     const descriptions = [
-        "I set up a dedicated GPU server and an asynchronous benchmarking framework to study how configuration choices affect latency and throughput. I experiment with concurrency, token budgets, and KV cache reuse, and analyze the results with server metrics and GPU profiling.",
+        "I set up a dedicated GPU server and a benchmarking pipeline with AIPerf to study how configuration choices affect latency and throughput. I compare scheduling budgets and KV cache reuse on questions about public SEC filings, and analyze the results with server metrics and GPU profiling.",
         "I made a cosmetic mod for Lethal Company that replaces the Bracken with Gojo Satoru. When the Bracken enters aggro, Gojo plays a Japanese voice line over looping music. As the Bracken gets angrier, the music gets louder and Gojo’s aura grows stronger.",
         "I built this site to bring my faith, work, writing, and photos together in one place!",
     ];
@@ -149,11 +153,12 @@ test("GojoBracken's download count beside the title links to Thunderstore", asyn
     const html = await readExport("projects.html");
     const entries = [...html.matchAll(/<li class="work-entry">([\s\S]*?)<\/li>/g)].map((match) => match[1]);
 
-    assert.match(entries[1], /<h2 class="project-name">GojoBracken<a class="project-downloads" href="https:\/\/thunderstore.io\/c\/lethal-company\/p\/FreakyFriday\/GojoBracken"[^>]*aria-label="\d{1,3}(,\d{3})* downloads? on Thunderstore"><svg[^>]*class="link-icon link-icon-download"[\s\S]*?<\/svg>\d{1,3}(,\d{3})*<\/a><\/h2>/);
+    // The count sits beside the heading, not inside it, so screen readers list the heading as just "GojoBracken".
+    assert.match(entries[1], /<h2 class="project-name">GojoBracken<\/h2><a class="project-downloads" href="https:\/\/thunderstore.io\/c\/lethal-company\/p\/FreakyFriday\/GojoBracken"[^>]*aria-label="\d{1,3}(,\d{3})* downloads? on Thunderstore"><svg[^>]*class="link-icon link-icon-download"[\s\S]*?<\/svg>\d{1,3}(,\d{3})*<\/a>/);
     assert.ok([entries[0], entries[2]].every((entry) => !entry.includes("project-downloads")));
 });
 
-test("malcolmshi.ca links home from its title and has its own theme toggle beside it, with the hint pointing back from its right", async () => {
+test("malcolmshi.ca links home from its title and has its own theme toggle beside it, with no hint", async () => {
     const html = await readExport("projects.html");
     const entries = [...html.matchAll(/<li class="work-entry">([\s\S]*?)<\/li>/g)].map((match) => match[1]);
     const website = entries[2];
@@ -161,11 +166,13 @@ test("malcolmshi.ca links home from its title and has its own theme toggle besid
 
     assert.match(website, /<div class="project-heading"><h2 class="project-name"><a class="project-name-link" href="\/">malcolmshi\.ca<\/a><\/h2><button class="theme-toggle/);
     assert.ok(toggle > -1 && toggle < website.indexOf("<img"), "toggle sits between the title and the screenshot");
-    assert.match(website, /<button class="theme-toggle[^>]*><svg class="theme-toggle-icon"[\s\S]*?<\/svg><span class="theme-toggle-hint" aria-hidden="true">← click me!<\/span><\/button>/);
+    // Just the sun and moon: the clicking cursor hint is only on the homepage deck.
+    assert.match(website, /<button class="theme-toggle[^>]*><svg class="theme-toggle-icon"[\s\S]*?<\/svg><\/button>/);
+    assert.doesNotMatch(website, /deck-hint|theme-toggle-hint|click me/);
     assert.ok(entries.slice(0, 2).every((entry) => !entry.includes("theme-toggle")));
 });
 
-test("the header theme toggle has no hint, and the project hint hides once the visitor has toggled the theme", async () => {
+test("no theme toggle has a hint", async () => {
     const styles = await loadBuiltStyles();
     const pages = (await readdir(new URL("../../out/", import.meta.url))).filter((name) => name.endsWith(".html"));
 
@@ -174,7 +181,7 @@ test("the header theme toggle has no hint, and the project hint hides once the v
         const header = html.slice(html.indexOf('<header class="site-header"'), html.indexOf("</header>"));
         assert.doesNotMatch(header, /theme-toggle-hint/, page);
     }
-    assertDeclaration(styles, ":root[data-theme-toggled] .theme-toggle-hint", "display", "none");
+    assert.ok(!styles.rules.some((rule) => rule.selector.includes("theme-toggle-hint")));
 });
 
 test("every id on the projects page is unique", async () => {
@@ -322,7 +329,7 @@ test("every page footer carries Psalm 34:8", async () => {
 test("the homepage work entry says see more and names its destination for screen readers", async () => {
     const html = await readExport("index.html");
 
-    assert.match(html, /href="\/work">See more<span class="visually-hidden"> of my experience<\/span><\/a>/);
+    assert.match(html, /href="\/work">View<span class="visually-hidden"> my experience<\/span><\/a>/);
 });
 
 test("the gospel testimony uses the updated wording and references", async () => {
@@ -330,8 +337,8 @@ test("the gospel testimony uses the updated wording and references", async () =>
     const body = page.slice(page.indexOf('class="prose"'), page.indexOf("<footer")).replace(/<[^>]+>/g, "\n");
     const testimony = body.slice(body.indexOf("My testimony"), body.indexOf("Come to Jesus"));
 
-    assert.match(testimony, /I had experienced what the world had to offer, but I was still lost and unsatisfied\./);
-    assert.match(testimony, /I have come to understand that His grace is sufficient\./);
+    assert.match(testimony, /I had tasted and seen what the world had to offer, but I was still lost and unsatisfied\./);
+    assert.match(testimony, /I have tasted and seen that His grace is sufficient\./);
     assert.doesNotMatch(body, /Psalm 34:8/);
     assert.equal((body.match(/Ephesians 2:1-5/g) ?? []).length, 1);
 });
@@ -432,6 +439,30 @@ test("motion only runs during the intro and stops for reduced motion", async () 
     assertDeclaration(styles, "*", "animation", "none !important", "@media (prefers-reduced-motion: reduce)");
 });
 
+test("the homepage deck hints with a swiping fingertip on touch and a clicking cursor with a mouse, and lets sideways drags swipe while the page still scrolls", async () => {
+    const html = await readExport("index.html");
+    const styles = await loadBuiltStyles();
+
+    // An icon in place of words, hidden from screen readers since the button is labeled "Show another photo".
+    assert.match(html, /<figcaption class="photo-stack-caption"[^>]*>[\s\S]*<svg class="deck-hint photo-stack-hint"[^>]*aria-hidden="true"[\s\S]*<\/figcaption>/);
+    assert.doesNotMatch(html, /swipe for more|click for another|tap for another/);
+    // Touch screens see the swipe; a mouse sees the click.
+    assertDeclaration(styles, ".deck-hint-pointer", "display", "none");
+    assertDeclaration(styles, ".deck-hint-touch", "display", "none", "@media (hover: hover) and (pointer: fine)");
+    assertDeclaration(styles, ".deck-hint-pointer", "display", "inline", "@media (hover: hover) and (pointer: fine)");
+    // Each plays three times and then rests, so nothing keeps moving on its own (WCAG 2.2.2).
+    assertDeclaration(styles, ".deck-hint-cursor", "animation", /^deck-hint-press .* 3$/);
+    assertDeclaration(styles, ".deck-hint-rays", "animation", /^deck-hint-rays .* 3$/);
+    assertDeclaration(styles, ".deck-hint-finger", "animation", /^deck-hint-swipe .* 3$/);
+    assertDeclaration(styles, ".deck-hint-arrow", "animation", /^deck-hint-nudge .* 3$/);
+    assertDeclaration(styles, ".photo-stack-button", "touch-action", "pan-y");
+    // A swipe to the left tosses the card that way; taps and right swipes keep the original toss to the right.
+    assertDeclaration(styles, ".photo-stack-card[data-leaving=left]", "transform", /^translate\(-70%/);
+    assertDeclaration(styles, ".photo-stack-card[data-leaving]", "transform", /^translate\(70%/);
+    // A card swiped past the screen's edge never widens the page: mobile browsers ignore the body's clip.
+    assertDeclaration(styles, ".site-shell", "overflow-x", "clip", "@media (max-width: 760px)");
+});
+
 test("the photo stack hint is hidden when JavaScript never runs", async () => {
     const styles = await loadBuiltStyles();
 
@@ -453,7 +484,9 @@ test("the homepage hero has no icon links of its own", async () => {
     const html = await readExport("index.html");
     const hero = html.slice(html.indexOf('class="home-hero"'), html.indexOf('class="home-ground'));
 
-    assert.doesNotMatch(hero, /<svg/);
+    // The deck's hint cursor is an svg too, but not a link.
+    assert.doesNotMatch(hero, /<a[^>]*>(?:(?!<\/a>)[\s\S])*<svg/);
+    assert.doesNotMatch(hero, /link-icon/);
 });
 
 test("the theme toggle is hidden when JavaScript never sets a theme", async () => {
@@ -518,7 +551,7 @@ test("the homepage hero links to the contact page", async () => {
 test("the good news entry says read more and names its destination for screen readers", async () => {
     const html = await readExport("index.html");
 
-    assert.match(html, /href="\/gospel">Read more<span class="visually-hidden"> about the good news<\/span><\/a>/);
+    assert.match(html, /href="\/gospel">Read<span class="visually-hidden"> about the good news<\/span><\/a>/);
 });
 
 test("no link on any page ends in a slash, apart from the home link and ESV verses", async () => {
@@ -551,10 +584,12 @@ test("the sitemap lists the homepage and every page in the navigation", async ()
     ]);
 });
 
-test("the gospel page shows its reading time", async () => {
+test("the gospel page shows its reading time, counted like Medium: every word at 265 a minute, rounded up", async () => {
     const html = await readExport("gospel.html");
+    const article = html.slice(html.indexOf("<article"), html.indexOf("</article>")).replace(/<p class="page-meta">.*?<\/p>/, "");
+    const words = article.replace(/<[^>]+>/g, " ").trim().split(/\s+/).length;
 
-    assert.match(html, /<p class="page-meta">About 3 minutes<\/p>/);
+    assert.match(html, new RegExp(`<p class="page-meta">About (<!-- -->)?${Math.ceil(words / 265)}(<!-- -->)? minutes</p>`));
 });
 
 test("the sin section names its effects and cites only Romans 3 and 6", async () => {
@@ -647,10 +682,10 @@ test("the header tabs in the order it reads, and buttons and the phone menu give
     assertDeclaration(styles, ".theme-toggle-sun", "fill", "var(--sun)");
 });
 
-test("links and the hint carry their own color so they fade with the theme instead of jumping", async () => {
+test("links and the deck's hint carry their own color so they fade with the theme instead of jumping", async () => {
     const styles = await loadBuiltStyles();
     assertDeclaration(styles, ".prose .project-name-link", "color", "var(--heading)");
-    assertDeclaration(styles, ".theme-toggle-hint", "color", "var(--ink-soft)");
+    assertDeclaration(styles, ".deck-hint", "color", "var(--brick)");
     assertDeclaration(styles, ".theme-toggle", "transition", /(^|,)color var\(--theme-fade\)/);
 });
 
@@ -671,7 +706,8 @@ test("the light theme keeps the dark theme's soft horizon and a sun that stands 
     assert.ok(contrast(token("ground-ink"), token("ground")) >= 4.5);
     assert.ok(contrast(token("ground-soft"), token("ground")) >= 4.5);
     assert.ok(contrast(token("ground-link"), token("ground")) >= 4.5);
-    assert.ok(contrast(token("sun"), token("sky")) >= 3, `sun ${contrast(token("sun"), token("sky"))}`);
+    // The sun is drawn in the same brick as "Malcolm!", which stands out well on the sky.
+    assert.ok(contrast(token("brick"), token("sky")) >= 3, `sun ${contrast(token("brick"), token("sky"))}`);
     assertDeclaration(styles, "::selection", "background", "var(--highlight)");
 });
 
@@ -679,7 +715,7 @@ test("the homepage band lists Projects to the right of Experience", async () => 
     const html = await readExport("index.html");
     const titles = [...html.matchAll(/<li class="home-entry"><h3>([^<]+)<\/h3>/g)].map((match) => match[1]);
     assert.deepEqual(titles, ["The Good News", "Experience", "Projects"]);
-    assert.match(html, /href="\/projects">Check them out<span class="visually-hidden"> of my projects<\/span><\/a>/);
+    assert.match(html, /href="\/projects">Browse<span class="visually-hidden"> my projects<\/span><\/a>/);
 
     const styles = await loadBuiltStyles();
     assertDeclaration(styles, ".home-entries", "grid-template-columns", "repeat(3, minmax(0, 1fr))");
@@ -701,7 +737,9 @@ test("the light theme mirrors the original night", async () => {
     assertDeclaration(styles, ":root[data-theme=dark]", "--sky", "#1b1712");
     assertDeclaration(styles, ":root[data-theme=dark]", "--heading", "#fbf4e8");
     assertDeclaration(styles, ":root[data-theme=dark]", "--ink", "#e9dcc5");
-    assertDeclaration(styles, ":root", "--sun", "#c66216");
+    // The sun by day and the moon by night take the color of "Malcolm!" in that theme.
+    assertDeclaration(styles, ":root", "--sun", "var(--brick)");
+    assertDeclaration(styles, ":root", "--moon", "var(--brick)");
 });
 
 test("inner pages end close to the hill, and the short blog page fits one screen", async () => {
@@ -715,16 +753,21 @@ test("inner pages end close to the hill, and the short blog page fits one screen
 
 test("the gallery is one Pinterest-style board fed by every processed photo", async () => {
     const html = await readExport("photos.html");
-    assert.match(html, /class="introduction">Pinterest core!</);
+    const gallery = JSON.parse(await readFile(new URL("../../src/content/gallery.json", import.meta.url), "utf8"));
+    // The photos are all Malcolm's, and the date they last changed shows the gallery is still growing.
+    assert.match(html, /class="introduction">Malcolm core! All shot by me\.</);
+    assert.match(gallery.updated, /^\d{4}-\d{2}-\d{2}$/);
+    const shown = new Date(gallery.updated).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    assert.match(html, new RegExp(`<h1>Gallery</h1><p class="page-meta">Updated <time dateTime="${gallery.updated}">${shown}</time></p><p class="introduction">`));
     assert.match(html, /class="photo-board"/);
     assert.doesNotMatch(html, /album-grid|class="gear"|coming soon/);
 
-    const photos = JSON.parse(await readFile(new URL("../../src/content/gallery.json", import.meta.url), "utf8"));
+    const photos = gallery.photos;
     assert.ok(photos.length > 0);
     for (const photo of photos) {
         assert.match(photo.id, /^[a-z0-9-]+$/);
         assert.ok(photo.caption && !/[-_]/.test(photo.caption), photo.id);
-        for (const width of [640, 1280]) {
+        for (const width of [320, 640, 1280]) {
             const file = await readFile(new URL(`../../out/photos/board/${photo.id}-${width}.webp`, import.meta.url));
             // No EXIF block means no GPS location or camera details ship with the photo.
             assert.ok(!file.includes("EXIF") && !file.includes("Exif"), `${photo.id}-${width} still has metadata`);
@@ -763,8 +806,10 @@ test("the stack is a held fan of playing cards, and only the leaving card tilts 
     // The portrait is cropped to the same 5:7 card, keeping its width so the photo never looks squeezed.
     assertDeclaration(styles, ".greeting-portrait", "aspect-ratio", "5 / 7");
     assertDeclaration(styles, ".greeting-portrait", "border-radius", "6% / 4.3%");
-    // It spans from the top of the "H" in "Hi" to the baseline of "Malcolm!".
-    assertDeclaration(styles, ".greeting-portrait", "height", "calc(var(--greeting-size) * 1.7)");
+    // Twice the greeting size, starting at the top of the "H" in "Hi" like the deck beside it.
+    assertDeclaration(styles, ".greeting-portrait", "height", "calc(var(--greeting-size) * 2)");
+    assertDeclaration(styles, ".greeting-portrait", "align-self", "flex-start");
+    assertDeclaration(styles, ".greeting-portrait", "margin", /^calc\(var\(--greeting-size\) \* 0\.15\) 0 0$/);
     assertDeclaration(styles, ".photo-stack-card[data-leaving]", "opacity", "0");
     // Both queued cards share one blur.
     assertDeclaration(styles, ".photo-stack-card[data-slot=1] img", "filter", /^blur\(/);
@@ -776,6 +821,81 @@ test("the homepage band text scales with the screen height so three columns stil
     const styles = await loadBuiltStyles();
     assertDeclaration(styles, ".home-entry p", "font-size", /^clamp\(.*svh/);
     assertDeclaration(styles, ".home-entry p", "line-height", "1.5");
+});
+
+test("the homepage description never drops below body size, and the phone deck starts at the left edge with the text", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".home-description", "font-size", /^clamp\(18px,/);
+    // On phones the deck scales with the screen width and fits the text column, and it and its caption start at the left edge with the text.
+    const phone = "@media (max-width: 760px)";
+    assertDeclaration(styles, ".home", "--stack-height", /^clamp\(200px,77vw,340px\)$/, phone);
+    assertDeclaration(styles, ".photo-stack", "justify-self", "stretch", phone);
+    assertDeclaration(styles, ".photo-stack", "text-align", "left", phone);
+    assertDeclaration(styles, ".photo-stack-caption", "width", "auto", phone);
+});
+
+test("polish: band links share a row, text never strands one word, and the deck hint sits beside the caption", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".home-entry", "display", "flex");
+    assertDeclaration(styles, ".home-entry", "flex-direction", "column");
+    assertDeclaration(styles, ".home-entry a", "margin-top", "auto");
+    // Every paragraph avoids a lone last word, like "me." on the homepage or "kingdom." on The Good News.
+    assertDeclaration(styles, "p", "text-wrap", "pretty");
+    assertDeclaration(styles, ".site-footer-copyright", "white-space", "nowrap");
+    // The hint icon sits inline right after the photo name, and the verse reference never splits.
+    assertDeclaration(styles, ".deck-hint", "display", "inline-block");
+    // The hint stays on the name's last word, so a long name wraps before that word instead of stranding the hint.
+    assertDeclaration(styles, ".photo-stack-name-end", "white-space", "nowrap");
+    assertDeclaration(styles, ".site-footer-verse-reference", "white-space", "nowrap");
+});
+
+test("polish: footer verse reads at meta size, icon links are 44px targets, and cards keep an edge at night", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".site-footer-verse", "font-size", "15px");
+    assertDeclaration(styles, ".site-footer-links a", "min-width", "44px");
+    assertDeclaration(styles, ".site-footer-links a", "min-height", "44px");
+    assert.ok(styles.value(":root", "--card-edge"));
+    assert.ok(styles.value(":root[data-theme=dark]", "--card-edge"));
+    assert.notEqual(styles.value(":root", "--card-edge"), styles.value(":root[data-theme=dark]", "--card-edge"));
+    for (const card of [".greeting-portrait", ".photo-stack-card"]) {
+        assertDeclaration(styles, card, "box-shadow", /^0 0 0 1px var\(--card-edge\),/);
+    }
+});
+
+test("the one-screen blog spends its spare height above the heading, so the heading sits where other pages' does", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, "body:has(.fit-screen) .main-content", "display", "flex");
+    assertDeclaration(styles, "body:has(.fit-screen) .main-content::before", "flex", "1 0 0");
+    // Capped at the gap between the blog's tighter spacing and the other pages' header and top padding.
+    assertDeclaration(styles, "body:has(.fit-screen) .main-content::before", "max-height", /^max\(0,.*clamp\(40px,6vw,88px\)/);
+});
+
+test("the deck plays second to the portrait: 0.85 of its old size, its top on the portrait's top", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".home", "--stack-height", /^clamp\(170px,min\(28svh,25\.5vw\),390px\)$/);
+    assertDeclaration(styles, ".home", "--stack-height", /^clamp\(153px,min\(25\.5svh,25\.5vw\),390px\)$/, "@media (max-height: 740px)");
+    assertDeclaration(styles, ".home-hero", "align-items", "start");
+    // The portrait's top sits 0.15em below the greeting's top (the top of the "H"), so the deck starts there too.
+    assertDeclaration(styles, ".photo-stack", "margin", /^calc\(var\(--greeting-size\) \* 0\.15\) 0 /);
+});
+
+test("the desktop deck caption is wide enough that photo names stay on one line", async () => {
+    const styles = await loadBuiltStyles();
+    // 1.3 deck heights fits every current name at 1280×720, plus 24px for the hint cursor, centered under the front card
+    // (5/7 of a deck height wide).
+    assertDeclaration(styles, ".photo-stack-caption", "width", "calc(var(--stack-height) * 1.3 + 24px)");
+    assertDeclaration(styles, ".photo-stack-caption", "margin", "20px 0 0 calc(var(--stack-height) * (5 / 7 - 1.3) / 2 - 12px)");
+});
+
+test("on tall screens the homepage's spare height is shared by the hero and the band, each centered in its share", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".home-hero", "flex", /^1( 1 0(%|px)?)?$/);
+    assertDeclaration(styles, ".home-hero", "align-content", "center");
+    assertDeclaration(styles, ".home-ground", "flex", "1 0 auto");
+    assertDeclaration(styles, ".home-ground", "display", "flex");
+    assertDeclaration(styles, ".home-ground-band", "flex", /^1( 1 0(%|px)?)?$/);
+    assertDeclaration(styles, ".home-ground-band", "align-content", "center");
+    assertDeclaration(styles, ".home-ground-inner", "width", "100%");
 });
 
 test("hovering the deck lifts only the front card; the queued cards stay put", async () => {
@@ -803,11 +923,17 @@ test("the homepage photo cards sit still when idle", async () => {
 
 test("link previews use the current card and describe it", async () => {
     const html = await readExport("index.html");
-    assert.match(html, /<meta property="og:image:alt" content="Malcolm Shi, with a line about his faith, his work, and what he enjoys, beside his portrait\."/);
+    assert.match(html, /<meta property="og:image:alt" content="Malcolm Shi and malcolmshi\.ca beside his portrait\."/);
     assert.doesNotMatch(html, /Faith, engineering, writing, and photography/);
     const card = await readFile(new URL("../../out/social-card.png", import.meta.url));
     assert.equal(card.readUInt32BE(16), 1200);
     assert.equal(card.readUInt32BE(20), 630);
+    // The address carries a fingerprint of the card, so apps that saved the old image fetch the new one.
+    const version = createHash("sha256").update(card).digest("hex").slice(0, 10);
+    for (const name of ["og:image", "twitter:image"]) {
+        const attribute = name.startsWith("og:") ? "property" : "name";
+        assert.match(html, new RegExp(`<meta ${attribute}="${name}" content="https://malcolmshi\\.ca/social-card\\.png\\?v=${version}"`), name);
+    }
 });
 
 test("the themed project screenshots crossfade, the photo viewer fades both ways, and status and hint ease", async () => {
@@ -826,10 +952,9 @@ test("the themed project screenshots crossfade, the photo viewer fades both ways
     assert.ok(declares(styles, (item) => item.selector === ".photo-viewer[open]::backdrop" && item.within === "" && item.property.startsWith("background")));
     assert.ok(!styles.hasKeyframes("viewer-in"));
 
-    // The contact status eases in, and the theme hint fades out instead of vanishing.
+    // The contact status eases in.
     assertDeclaration(styles, ".contact-status-message", "animation", /^status-in /);
     assert.ok(styles.hasKeyframes("status-in"));
-    assertDeclaration(styles, ".theme-toggle-hint", "transition", /(^|,)display 200ms [^,]*allow-discrete/);
 });
 
 test("the enlarged photo fades and sharpens in over its placeholder instead of popping", async () => {
@@ -839,4 +964,29 @@ test("the enlarged photo fades and sharpens in over its placeholder instead of p
     assertDeclaration(styles, ".photo-viewer-frame img[data-loaded]", "opacity", "1");
     // The frame is sized from the photo's shape, so the placeholder shows before the full photo loads.
     assertDeclaration(styles, ".photo-viewer-frame", "aspect-ratio", "var(--photo-ratio)");
+});
+
+test("images come in sizes close to how they're shown, so the browser never has to shrink a big file", async () => {
+    const home = await readExport("index.html");
+    const portrait = home.match(/<div class="greeting-portrait"><img[^>]*>/)[0];
+    assert.match(portrait, /srcSet="\/photos\/portrait-160\.webp 160w, \/photos\/portrait-320\.webp 320w, \/photos\/portrait\.webp 400w"/);
+    assert.match(portrait, /sizes="[^"]+"/);
+    const projects = await readExport("projects.html");
+    for (const image of projects.match(/<img[^>]*class="project-image[^"]*"[^>]*>/g)) {
+        const src = image.match(/src="\/projects\/([a-z-]+)\.webp"/)[1];
+        assert.match(image, new RegExp(`srcSet="/projects/${src}-800\.webp 800w, /projects/${src}\.webp 1280w"`), src);
+        await readFile(new URL(`../../out/projects/${src}-800.webp`, import.meta.url));
+    }
+    for (const width of [160, 320]) {
+        await readFile(new URL(`../../out/photos/portrait-${width}.webp`, import.meta.url));
+    }
+});
+
+test("every page's header has the same spacing, and the contact status keeps its gap below the button", async () => {
+    const styles = await loadBuiltStyles();
+    assertDeclaration(styles, ".site-header", "padding-block", "28px");
+    // No page shrinks its header to fit one screen; the homepage and the blog find the room elsewhere.
+    assert.ok(!declares(styles, (item) => item.selector.startsWith("body:has(") && item.selector.endsWith(".site-header") && item.property === "padding-block"));
+    // More specific than .prose p, which would otherwise pull the status up against the button.
+    assertDeclaration(styles, ".contact-form .contact-status", "margin", "16px 0 0");
 });

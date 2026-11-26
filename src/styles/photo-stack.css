@@ -1,11 +1,12 @@
 /* The homepage photo deck: playing cards spread in a row, the toss on tap, and the caption. */
 
-/* The stack may overlap the hero padding so it never makes the page taller. */
+/* The front card's top lines up with the portrait's, which sits 0.15em below the greeting's top at the top of the
+   "H" (see .greeting-portrait). The caption may overlap the hero's bottom padding so it rarely makes the page taller. */
 .photo-stack {
     justify-self: start;
     /* Room for the two cards spread behind the front one (30% of a card), so the visible row starts at the gap. */
     padding-left: calc(var(--stack-height) * 5 / 7 * 0.3);
-    margin: calc(-1 * clamp(8px, 2.5svh, 48px)) 0;
+    margin: calc(var(--greeting-size) * 0.15) 0 calc(-1 * clamp(8px, 2.5svh, 48px));
     text-align: center;
 }
 
@@ -21,6 +22,9 @@
     color: var(--ink-soft);
     font: inherit;
     cursor: pointer;
+    /* Sideways drags swipe the deck; up and down still scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
 }
 
 .photo-stack-card {
@@ -29,7 +33,7 @@
     overflow: hidden;
     border-radius: 6% / 4.3%;
     background: var(--placeholder);
-    box-shadow: 0 0 0 1px rgb(27 23 18 / 0.08), 0 10px 22px -10px rgb(27 23 18 / 0.45);
+    box-shadow: 0 0 0 1px var(--card-edge), 0 10px 22px -10px rgb(27 23 18 / 0.45);
     transition: transform 340ms var(--ease-out), opacity 340ms var(--ease-out), box-shadow 340ms var(--ease-out), background-color var(--theme-fade);
 }
 
@@ -72,6 +76,11 @@
     pointer-events: none;
 }
 
+/* A swipe to the left tosses it off that way instead. */
+.photo-stack-card[data-leaving="left"] {
+    transform: translate(-70%, 2%) rotate(-7deg);
+}
+
 /* The queued photos are a soft preview, both at the same depth so neither reads as closer. */
 .photo-stack-card[data-slot="1"] img,
 .photo-stack-card[data-slot="2"] img {
@@ -82,15 +91,16 @@
    inviting a tap to deal the next one, while the queued cards stay where they are. */
 @media (hover: hover) and (pointer: fine) {
     .photo-stack-button:hover .photo-stack-card[data-slot="0"] {
-        box-shadow: 0 0 0 1px rgb(27 23 18 / 0.08), 0 18px 30px -12px rgb(27 23 18 / 0.5);
+        box-shadow: 0 0 0 1px var(--card-edge), 0 18px 30px -12px rgb(27 23 18 / 0.5);
         transform: translateY(-4%);
     }
 }
 
-/* A little wider than the front card and centered on it, overhanging both sides evenly. */
+/* Centered on the front card and wider than it, overhanging both sides evenly, so photo names like
+   "mozy's charcoal chicken" stay on one line, with 24px more for the first visit's hint cursor. */
 .photo-stack-caption {
-    width: calc(var(--stack-height) * 0.9);
-    margin: 20px 0 0 calc(var(--stack-height) * (5 / 7 - 0.9) / 2);
+    width: calc(var(--stack-height) * 1.3 + 24px);
+    margin: 20px 0 0 calc(var(--stack-height) * (5 / 7 - 1.3) / 2 - 12px);
     color: var(--ink-soft);
     font-size: 15px;
 }
@@ -102,14 +112,83 @@
     font-weight: 600;
 }
 
+.photo-stack-hint {
+    margin-left: 6px;
+}
+
 :root:not([data-theme]) .photo-stack-hint {
     display: none;
 }
 
+/* The hint rides on the name's last word (see PhotoName), so it never ends up on a line of its own. */
+.photo-stack-name-end {
+    white-space: nowrap;
+}
+
+/* The deck's hint (components/deck-hint.tsx), 1.15em square so it matches the caption. Once the deck has settled it
+   plays three times, then rests; each time ends where it began, so the plays run together. Reduced motion leaves it
+   still. */
+.deck-hint {
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    color: var(--brick);
+    vertical-align: -0.2em;
+}
+
+/* A fingertip swiping on touch screens; a cursor clicking with a mouse. */
+.deck-hint-pointer {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .deck-hint-touch {
+        display: none;
+    }
+
+    .deck-hint-pointer {
+        display: inline;
+    }
+}
+
+/* The fingertip presses, slides left along the arrow, lifts off, and comes back to rest. */
+.deck-hint-finger {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: deck-hint-swipe 1400ms var(--ease-out) 1200ms 3;
+}
+
+.deck-hint-arrow {
+    animation: deck-hint-nudge 1400ms var(--ease-out) 1200ms 3;
+}
+
+/* The cursor presses toward its tip and the click lines pull in, then they burst back out on the release: fast down,
+   slower up. */
+.deck-hint-cursor {
+    transform-box: fill-box;
+    transform-origin: 0 0;
+    animation: deck-hint-press 1400ms var(--ease-out) 1200ms 3;
+}
+
+.deck-hint-rays {
+    transform-box: fill-box;
+    transform-origin: 100% 100%;
+    animation: deck-hint-rays 1400ms var(--ease-out) 1200ms 3;
+}
+
+/* On phones the deck sits under the text and starts at the same left edge; the padding above makes the back card
+   the leftmost thing. The caption starts there too and takes the full width, since the smaller deck would
+   squeeze it to a few words a line. */
 @media (max-width: 760px) {
     .photo-stack {
-        justify-self: center;
+        justify-self: stretch;
         margin: 0;
+        text-align: left;
+    }
+
+    .photo-stack-caption {
+        width: auto;
+        margin: 16px 0 0 calc(-1 * var(--stack-height) * 5 / 7 * 0.3);
     }
 }
 
@@ -133,5 +212,72 @@
     from {
         opacity: 0;
         translate: 0 16px;
+    }
+}
+
+@keyframes deck-hint-press {
+    10% {
+        transform: translate(-1.5px, -1.5px) scale(0.9);
+    }
+
+    30%,
+    100% {
+        transform: none;
+    }
+}
+
+@keyframes deck-hint-rays {
+    10% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    30%,
+    100% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes deck-hint-swipe {
+    10% {
+        opacity: 1;
+        transform: scale(0.85);
+    }
+
+    40% {
+        opacity: 1;
+        transform: translateX(-5px) scale(0.85);
+    }
+
+    50% {
+        opacity: 0;
+        transform: translateX(-5px) scale(0.85);
+    }
+
+    51% {
+        opacity: 0;
+        transform: none;
+    }
+
+    70%,
+    100% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes deck-hint-nudge {
+    10% {
+        transform: none;
+    }
+
+    40% {
+        transform: translateX(-1.5px);
+    }
+
+    60%,
+    100% {
+        transform: none;
     }
 }

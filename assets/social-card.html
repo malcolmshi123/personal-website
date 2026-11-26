@@ -43,12 +43,13 @@ body {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: #c66216;
+    /* The site's sun, the same brick as the period after the name. */
+    background: #944124;
 }
 
 .name {
     position: absolute;
-    top: 150px;
+    top: 203px;
     left: 80px;
     margin: 0;
     font-family: "Lora", serif;
@@ -62,14 +63,16 @@ body {
     color: #944124;
 }
 
-.line {
+/* The site's address under the name, in the soft ink the site uses for text on the sky. The name and address
+   together are centered on the photo deck beside them. */
+.url {
     position: absolute;
-    top: 286px;
+    top: 341px;
     left: 84px;
-    width: 520px;
     margin: 0;
     color: #5e4838;
-    font-size: 30px;
+    font-size: 38px;
+    font-weight: 500;
     line-height: 1.45;
 }
 
@@ -118,22 +121,12 @@ body {
     width: 100%;
     height: 150px;
 }
-
-.url {
-    position: absolute;
-    bottom: 40px;
-    left: 84px;
-    margin: 0;
-    color: #4a3e2a;
-    font-size: 26px;
-    font-weight: 500;
-}
 </style>
 </head>
 <body>
     <span class="sun"></span>
     <h1 class="name">Malcolm Shi<span>.</span></h1>
-    <p class="line">A bit about my faith, my work,<br>and the things I enjoy.</p>
+    <p class="url">malcolmshi.ca</p>
     <div class="deck">
         <div class="card back"><img src="{{image:../public/photos/board/places-mount-fuji-640.webp}}" alt=""></div>
         <div class="card middle"><img src="{{image:../public/photos/board/food-ichiran-ramen-640.webp}}" alt=""></div>
@@ -142,6 +135,5 @@ body {
     <svg class="hill" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 78 C200 36 400 92 633 60 C800 36 967 40 1083 56 C1142 64 1175 70 1200 72 L1200 150 L0 150 Z" fill="#b9c9ab"/>
     </svg>
-    <p class="url">malcolmshi.ca</p>
 </body>
 </html>

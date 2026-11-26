@@ -54,10 +54,10 @@
 \section*{Technical Skills}
 \begin{itemize}[leftmargin=0.15in, label={}]
     \small{\item{
-    \textbf{Languages}{: Python, C/C++, Rust, Java, C\#, TypeScript, JavaScript, HTML/CSS, SQL} \\
-    \textbf{Frameworks \& Libraries}{: PyTorch, vLLM, FastAPI, Next.js, React, Node.js, Express.js} \\
-    \textbf{Developer Tools}{: NVIDIA Nsight, PyTorch Profiler, Git, Docker, GitHub Actions, Claude Code} \\
-    \textbf{Platforms \& Technologies}{: CUDA, OpenGL, Vulkan, DirectX, AWS (EC2, S3), Modal, Prometheus}
+    \textbf{Languages}{: Python, C/C++, Rust, Go, C\#, Java, TypeScript, JavaScript, HTML/CSS, SQL} \\
+    \textbf{Frameworks \& Libraries}{: PyTorch, vLLM, FastAPI, Next.js, React, Node.js, Express.js, Angular} \\
+    \textbf{Platforms \& Databases}{: Git, Docker, AWS (EC2, S3), Modal, MongoDB, MySQL, PostgreSQL, Supabase, Vercel} \\
+    \textbf{GPU \& Performance}{: CUDA, OpenGL, Vulkan, DirectX, NVIDIA Nsight, AIPerf, Prometheus, PyTorch Profiler}
     }}
 \end{itemize}
 
@@ -94,10 +94,10 @@
 
 \resumeProjectHeading{\href{https://github.com/malcolmshi123/llm-inference-optimization-lab}{\faGithub\ \textbf{LLM Inference Optimization Lab}} $|$ \emph{GPU Performance Benchmarking}}{Oct 2026}
 \resumeItemListStart
-\resumeItem{Deployed GPU-accelerated \textbf{model serving infrastructure} using \textbf{vLLM} and \textbf{Modal}, deploying Qwen3-4B on NVIDIA A10 and L4 GPUs with BF16 precision, chunked prefill, and authenticated streaming APIs}
-\resumeItem{Created an \textbf{asynchronous benchmarking framework} in Python using asyncio and httpx, executing \textbf{1,000+ measured requests} to evaluate concurrency, token budgets, and TTFT-throughput tradeoffs}
-\resumeItem{Investigated \textbf{KV cache reuse} through \textbf{A/B testing} with \textbf{500+ inference calls}, analyzing Prometheus telemetry to observe up to \textbf{77\%} lower median TTFT and \textbf{89\%} less prefill computation}
-\resumeItem{Analyzed \textbf{CUDA kernel execution} using PyTorch Profiler to correlate KV cache reuse with changes in GPU activity, measuring \textbf{36\%} lower aggregate kernel duration in a controlled diagnostic}
+\resumeItem{Deployed GPU-accelerated \textbf{model serving infrastructure} using \textbf{vLLM} and \textbf{Modal}, running Qwen3-4B on NVIDIA A10 with BF16 precision, chunked prefill, and authenticated streaming APIs}
+\resumeItem{Created a \textbf{benchmarking pipeline} in Python using \textbf{AIPerf}, executing \textbf{180 requests} across 10 runs to evaluate scheduling and caching configurations on SEC filing questions}
+\resumeItem{Investigated \textbf{KV cache reuse} through \textbf{A/B testing} with \textbf{70+ inference calls}, analyzing Prometheus telemetry to observe up to \textbf{51\%} lower median TTFT and \textbf{66\%} fewer newly computed prefill tokens}
+\resumeItem{Analyzed \textbf{CUDA kernel execution} using PyTorch Profiler, measuring \textbf{25\%} lower summed kernel duration with caching enabled in a separate diagnostic pair with identical generated responses}
 \resumeItemListEnd
 
 \resumeProjectHeading{\href{https://malcolmshi.ca}{\faGlobe\ \textbf{malcolmshi.ca}} $|$ \emph{Personal Website}}{Nov 2026}

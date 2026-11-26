@@ -52,8 +52,7 @@ function markThemeSwitching(root: HTMLElement) {
     themeSwitchTimer = window.setTimeout(() => delete root.dataset.themeSwitching, themeFadeMs);
 }
 
-// The hint sits to the right of the icon and points back at it.
-export default function ThemeToggle({ hint = false }: { hint?: boolean }) {
+export default function ThemeToggle() {
     const [theme, setTheme] = useState<Theme | null>(null);
     const maskId = `moon-cut-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
@@ -149,7 +148,6 @@ export default function ThemeToggle({ hint = false }: { hint?: boolean }) {
                     <circle className="theme-toggle-star" cx="6" cy="7" r="0.9" />
                 </g>
             </svg>
-            {hint && <span className="theme-toggle-hint" aria-hidden="true">← click me!</span>}
         </button>
     );
 }
