@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { nextTheme, readStoredTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks, type Theme } from "@/lib/theme";
+import { currentTheme, nextTheme, readStoredTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks, themeFadeMs, type Theme } from "@/lib/theme";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -25,10 +25,6 @@ function addsIconLink(mutations: MutationRecord[]): boolean {
     ));
 }
 
-function currentTheme(): Theme {
-    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-}
-
 function systemTheme(prefersDark: boolean): Theme {
     return prefersDark ? "dark" : "light";
 }
@@ -40,7 +36,6 @@ function followsSystem(storage: Storage | null): boolean {
 
 const themeChangeEvent = "theme-toggle-change";
 
-const themeFadeMs = 800;
 let themeSwitchTimer: number | undefined;
 
 function markThemeSwitching(root: HTMLElement) {

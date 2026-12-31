@@ -1,0 +1,52 @@
+export type Point3 = readonly [x: number, y: number, z: number];
+type Site = readonly [x: number, z: number];
+
+export type HillLayout = {
+    sites: readonly Site[];
+    light: Point3;
+    cameraFor(aspect: number): { position: Point3; target: Point3 };
+};
+
+const wideLayout: HillLayout = {
+    sites: [[0.3, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
+    light: [4.4, 4.7, -9],
+    cameraFor(aspect) {
+        const distance = Math.max(1, 1.5 / aspect);
+        return { position: [0, 2.4 + 1.4 * distance, 10.9 * distance], target: [0, 1.5, 0] };
+    },
+};
+
+const phoneLayout: HillLayout = {
+    sites: [[0.1, -2.2], [-1.55, 0.1], [1.6, 0], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
+    light: [2.18, 3.43, -4.5],
+    cameraFor() {
+        return { position: [0, 8.2, 14.5], target: [0, 2.3, 0] };
+    },
+};
+
+const phoneMaxWidth = 760;
+
+export function layoutForWidth(width: number): HillLayout {
+    return width <= phoneMaxWidth ? phoneLayout : wideLayout;
+}
+
+function naturalHeight(x: number, z: number): number {
+    const ripples = 0.1 * Math.sin(x * 0.8 + 0.6) + 0.08 * Math.sin(x * 0.5 + z * 0.7);
+    return ripples + 2.2 * Math.exp(-((x - 0.3) ** 2 / 10 + (z + 2.2) ** 2 / 8));
+}
+
+function smoothstep(value: number): number {
+    const clamped = Math.min(1, Math.max(0, value));
+    return clamped * clamped * (3 - 2 * clamped);
+}
+
+export function hillHeight(layout: HillLayout, x: number, z: number): number {
+    let height = naturalHeight(x, z);
+
+    for (const [siteX, siteZ] of layout.sites) {
+        const closeness = smoothstep((1.25 - Math.hypot(x - siteX, z - siteZ)) / 0.75);
+        height += (naturalHeight(siteX, siteZ) - height) * closeness;
+    }
+
+    return height;
+}

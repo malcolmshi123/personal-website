@@ -1,0 +1,62 @@
+.hill-canvas {
+    display: none;
+}
+
+:root[data-scene="on"] .hill-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+}
+
+:root[data-scene="on"] .hill-canvas[data-ready] {
+    opacity: 1;
+}
+
+:root[data-scene="on"] .home .photo-stack,
+:root[data-scene="on"] .home-ground,
+:root[data-scene="on"] .home-link {
+    display: none;
+}
+
+:root[data-scene="on"] .home {
+    --greeting-size: clamp(34px, min(4.4vw, 7svh), 56px);
+}
+
+:root[data-scene="on"] .home-description {
+    max-width: 26em;
+    margin-top: 16px;
+    color: var(--ink);
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+:root[data-scene="on"] .home-hero {
+    align-content: start;
+}
+
+:root[data-scene="on"] body:has(.home) .site-footer-band,
+:root[data-scene="on"] body:has(.home) .site-footer-inner {
+    background: none;
+}
+
+:root[data-scene="on"] body:has(.home) .site-footer,
+:root[data-scene="on"] body:has(.home) .site-footer-copyright {
+    color: var(--ground-ink);
+}
+
+@media (max-height: 600px) {
+    :root[data-scene="on"] .home-description a {
+        color: var(--ink);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-scene="on"] .hill-canvas {
+        transition: none;
+    }
+}

@@ -10,6 +10,7 @@ export type BootWindow = {
     localStorage: BootStorage;
     sessionStorage: BootSessionStorage;
     location: { pathname: string };
+    WebGL2RenderingContext?: unknown;
     matchMedia(query: string): { matches: boolean };
     document: { documentElement: { dataset: Record<string, string | undefined> } };
 };
@@ -31,6 +32,10 @@ export function bootDocument(win: BootWindow): void {
 
     if (read(() => win.localStorage, "theme-toggled") === "true") {
         dataset.themeToggled = "true";
+    }
+
+    if (win.WebGL2RenderingContext) {
+        dataset.scene = "on";
     }
 
     if (win.location.pathname === "/" && !win.matchMedia("(prefers-reduced-motion: reduce)").matches) {

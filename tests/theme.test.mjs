@@ -181,3 +181,14 @@ test("syncFaviconLinks switches every icon link, including the copy Next adds af
     syncFaviconLinks([original, added], "light");
     assert.deepEqual([original, added].map((link) => link.getAttribute("href")), ["/icon.svg?icon.abc123.svg", "/icon.svg?icon.abc123.svg"]);
 });
+
+test("bootDocument turns the 3D hill on only when the browser has WebGL 2", () => {
+    const plain = createWindow();
+    const capable = { ...createWindow(), WebGL2RenderingContext: class {} };
+
+    bootDocument(plain);
+    bootDocument(capable);
+
+    assert.equal(plain.document.documentElement.dataset.scene, undefined);
+    assert.equal(capable.document.documentElement.dataset.scene, "on");
+});

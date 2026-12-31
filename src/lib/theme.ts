@@ -1,5 +1,11 @@
 export type Theme = "light" | "dark";
 
+export const themeFadeMs = 800;
+
+export function currentTheme(): Theme {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 export const themeStorageKey = "theme";
 export const toggleSeenKey = "theme-toggled";
 export const darkFaviconHref = "/icon-dark.svg";

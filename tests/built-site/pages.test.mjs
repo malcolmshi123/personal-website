@@ -945,3 +945,24 @@ test("every page's header has the same spacing, and the contact status keeps its
     assert.ok(!declares(styles, (item) => item.selector.startsWith("body:has(") && item.selector.endsWith(".site-header") && item.property === "padding-block"));
     assertDeclaration(styles, ".contact-form .contact-status", "margin", "16px 0 0");
 });
+
+test("the homepage ships its links and an empty canvas, and the 3D hill only shows once the boot script turns it on", async () => {
+    const html = await readExport("index.html");
+    const styles = await loadBuiltStyles();
+
+    assert.match(html, /<canvas class="hill-canvas" aria-hidden="true"><\/canvas>/);
+    assert.doesNotMatch(html, /data-scene="on"/);
+    assertDeclaration(styles, ".hill-canvas", "display", "none");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas", "display", "block");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] .home-ground", "display", "none");
+});
+
+test("the 3D library stays out of the homepage's first scripts", async () => {
+    const html = await readExport("index.html");
+    const scripts = [...html.matchAll(/<script[^>]*src="\/([^"]+\.js)[^"]*"/g)].map((match) => match[1]);
+
+    assert.ok(scripts.length > 0);
+    for (const script of scripts) {
+        assert.doesNotMatch(await readFile(new URL(`../../out/${script}`, import.meta.url), "utf8"), /WebGLRenderer/, script);
+    }
+});

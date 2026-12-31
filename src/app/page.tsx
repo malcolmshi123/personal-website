@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HillCanvas from "@/components/hill-canvas";
 import HillWave from "@/components/hill-wave";
 import IntroEnd from "@/components/intro-end";
 import PhotoStack from "@/components/photo-stack";
@@ -8,6 +9,7 @@ export default function Home() {
     return (
         <div className="home">
             <IntroEnd />
+            <HillCanvas />
             <section className="home-hero" aria-labelledby="greeting">
                 <div className="home-hero-text">
                     <div className="greeting-row">
