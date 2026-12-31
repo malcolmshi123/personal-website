@@ -89,10 +89,14 @@ function createGround(layout: HillLayout): PlaneGeometry {
     return geometry;
 }
 
-export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillScene {
+export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail: () => void): HillScene {
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.shadowMap.enabled = true;
+    renderer.debug.onShaderError = (gl, _program, vertexShader, fragmentShader) => {
+        console.error("A shader in the 3D hill failed to compile.", gl.getShaderInfoLog(vertexShader), gl.getShaderInfoLog(fragmentShader));
+        queueMicrotask(onFail);
+    };
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(38, 1, 0.1, 80);

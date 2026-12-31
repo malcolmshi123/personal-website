@@ -60,7 +60,7 @@ export default function HillCanvas() {
                     return;
                 }
 
-                sceneRef.current = createHillScene(target, currentTheme());
+                sceneRef.current = createHillScene(target, currentTheme(), showList);
                 fitScene(sceneRef.current, target, button);
                 sizeObserver.observe(target);
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
