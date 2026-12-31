@@ -9,21 +9,28 @@ import {
     PerspectiveCamera,
     PlaneGeometry,
     Scene,
+    Vector3,
     WebGLRenderer,
 } from "three";
 import type { Theme } from "@/lib/theme";
 import { hillHeight, layoutForWidth, type HillLayout } from "./hill";
+import { easeOut, moveToward } from "./motion";
 import { day, night } from "./palette";
-import { createSky } from "./sky";
+import { createSky, sunRadius } from "./sky";
 import { lightAt } from "./sunset";
+
+export type SkySpot = { x: number; y: number; radius: number };
 
 export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
-    resize(width: number, height: number): void;
+    setSkyHover(hovered: boolean): void;
+    resize(width: number, height: number): SkySpot;
     dispose(): void;
 };
 
 const fullLight = Math.PI;
+const hoverMs = 200;
+const hoverGrowth = 0.12;
 const dayLight = { sunStrength: 0.55, skyStrength: 0.8, slopeShade: 0.105 };
 const nightLight = { sunStrength: 0.34, skyStrength: 0.92, slopeShade: 0.36 };
 
@@ -79,6 +86,8 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
     let frame = 0;
     let lastFrameTime = 0;
     let fadeDuration = 0;
+    let hoverTarget = 0;
+    let hoverAmount = 0;
 
     function updateLight() {
         const amount = MathUtils.smoothstep(nightAmount, 0, 1);
@@ -97,7 +106,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
         grass.uniforms.flatSunlight.value.copy(sunLight.color).multiplyScalar(sunStrength * sunHeight);
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
 
-        sky.update(layout, camera, amount);
+        sky.update(layout, camera, amount, 1 + hoverGrowth * easeOut(hoverAmount));
         renderer.setClearColor(sky.color);
     }
 
@@ -106,31 +115,45 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
         renderer.render(scene, camera);
     }
 
-    function fadeTheme(time: number) {
-        const step = (time - lastFrameTime) / fadeDuration;
+    function animate(time: number) {
+        const elapsed = time - lastFrameTime;
         lastFrameTime = time;
-        nightAmount = nightTarget > nightAmount ? Math.min(nightTarget, nightAmount + step) : Math.max(nightTarget, nightAmount - step);
+        nightAmount = moveToward(nightAmount, nightTarget, elapsed, fadeDuration);
+        hoverAmount = moveToward(hoverAmount, hoverTarget, elapsed, hoverMs);
         render();
-        frame = nightAmount === nightTarget ? 0 : requestAnimationFrame(fadeTheme);
+
+        const settled = nightAmount === nightTarget && hoverAmount === hoverTarget;
+        frame = settled ? 0 : requestAnimationFrame(animate);
+    }
+
+    function startAnimating() {
+        if (frame === 0) {
+            lastFrameTime = performance.now();
+            frame = requestAnimationFrame(animate);
+        }
+    }
+
+    function findSkySpot(width: number, height: number): SkySpot {
+        const center = new Vector3(...layout.light);
+        const top = new Vector3(0, sunRadius * layout.lightScale, 0).applyQuaternion(camera.quaternion).add(center);
+        center.project(camera);
+        top.project(camera);
+        return {
+            x: (center.x + 1) / 2 * width,
+            y: (1 - center.y) / 2 * height,
+            radius: (top.y - center.y) / 2 * height,
+        };
     }
 
     return {
         setTheme(nextTheme, fadeMs) {
             nightTarget = nextTheme === "dark" ? 1 : 0;
             fadeDuration = fadeMs;
-
-            if (fadeMs === 0) {
-                nightAmount = nightTarget;
-                render();
-                return;
-            }
-
-            if (nightAmount === nightTarget || frame !== 0) {
-                return;
-            }
-
-            lastFrameTime = performance.now();
-            frame = requestAnimationFrame(fadeTheme);
+            startAnimating();
+        },
+        setSkyHover(hovered) {
+            hoverTarget = hovered ? 1 : 0;
+            startAnimating();
         },
         resize(width, height) {
             const nextLayout = layoutForWidth(width);
@@ -149,6 +172,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(width, height, false);
             render();
+            return findSkySpot(width, height);
         },
         dispose() {
             cancelAnimationFrame(frame);

@@ -1,17 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { currentTheme, nextTheme, readStoredTheme, readThemeFadeMs, saveThemeChoice, shouldFollowSystem, syncFaviconLinks, type Theme } from "@/lib/theme";
+import { getLocalStorage, switchTheme, themeChangeEvent } from "@/lib/switch-theme";
+import { currentTheme, readStoredTheme, shouldFollowSystem, syncFaviconLinks, type Theme } from "@/lib/theme";
 
 const darkQuery = "(prefers-color-scheme: dark)";
-
-function getLocalStorage(): Storage | null {
-    try {
-        return window.localStorage;
-    } catch {
-        return null;
-    }
-}
 
 const iconSelector = "link[rel~=\"icon\"]";
 
@@ -34,27 +27,17 @@ function followsSystem(storage: Storage | null): boolean {
     return shouldFollowSystem(stored, document.documentElement.dataset.themeToggled === "true");
 }
 
-const themeChangeEvent = "theme-toggle-change";
-
-let themeSwitchTimer: number | undefined;
-
-function markThemeSwitching(root: HTMLElement) {
-    root.dataset.themeSwitching = "";
-    window.clearTimeout(themeSwitchTimer);
-    themeSwitchTimer = window.setTimeout(() => delete root.dataset.themeSwitching, readThemeFadeMs());
-}
-
 export default function ThemeToggle() {
     const [theme, setTheme] = useState<Theme | null>(null);
     const maskId = `moon-cut-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
     useEffect(() => {
-        function followOtherToggle(event: Event) {
+        function followSwitch(event: Event) {
             setTheme((event as CustomEvent<Theme>).detail);
         }
 
-        window.addEventListener(themeChangeEvent, followOtherToggle);
-        return () => window.removeEventListener(themeChangeEvent, followOtherToggle);
+        window.addEventListener(themeChangeEvent, followSwitch);
+        return () => window.removeEventListener(themeChangeEvent, followSwitch);
     }, []);
 
     useEffect(() => {
@@ -97,22 +80,6 @@ export default function ThemeToggle() {
         observer.observe(document.head, { childList: true });
         return () => observer.disconnect();
     }, [theme]);
-
-    function switchTheme() {
-        const chosen = nextTheme(currentTheme());
-        const root = document.documentElement;
-        markThemeSwitching(root);
-        root.dataset.theme = chosen;
-        root.dataset.themeToggled = "true";
-
-        const storage = getLocalStorage();
-        if (storage) {
-            saveThemeChoice(storage, chosen);
-        }
-
-        setTheme(chosen);
-        window.dispatchEvent(new CustomEvent<Theme>(themeChangeEvent, { detail: chosen }));
-    }
 
     let label = "Switch theme";
     if (theme) {

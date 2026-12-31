@@ -16,10 +16,12 @@ import type { HillLayout } from "./hill";
 import { day, dusk, moonColor, night, starColor, sunColor } from "./palette";
 import { moonRise, sunRise } from "./sunset";
 
+export const sunRadius = 0.85;
+
 export type Sky = {
     group: Group;
     color: Color;
-    update(layout: HillLayout, camera: Camera, nightAmount: number): void;
+    update(layout: HillLayout, camera: Camera, nightAmount: number, growth: number): void;
     dispose(): void;
 };
 
@@ -54,7 +56,7 @@ function createStars(): BufferGeometry {
 }
 
 export function createSky(): Sky {
-    const sun = new Mesh(new SphereGeometry(0.85, 40, 30), new MeshBasicMaterial({ color: sunColor }));
+    const sun = new Mesh(new SphereGeometry(sunRadius, 40, 30), new MeshBasicMaterial({ color: sunColor }));
     const moon = new Mesh(createCrescent(0.7), new MeshBasicMaterial({ color: moonColor }));
     const stars = new Points(createStars(), new PointsMaterial({ color: starColor, size: 0.07, transparent: true }));
     const group = new Group().add(sun, moon, stars);
@@ -63,13 +65,14 @@ export function createSky(): Sky {
     return {
         group,
         color,
-        update(layout, camera, nightAmount) {
+        update(layout, camera, nightAmount, growth) {
             const [x, y, z] = layout.light;
+            const scale = layout.lightScale * growth;
 
             sun.position.set(x, y + sunRise(nightAmount), z);
             moon.position.set(x, y + moonRise(nightAmount), z);
-            sun.scale.setScalar(layout.lightScale);
-            moon.scale.setScalar(layout.lightScale);
+            sun.scale.setScalar(scale);
+            moon.scale.setScalar(scale);
             sun.visible = nightAmount < 1;
             moon.visible = nightAmount > 0.5;
             moon.quaternion.copy(camera.quaternion);

@@ -974,3 +974,16 @@ test("the 3D homepage gives the sunset more time, except under reduced motion", 
     assert.equal(fades.length, 1);
     assert.match(fades[0].within, /prefers-reduced-motion:\s*no-preference/);
 });
+
+test("the clickable sun stays out of the keyboard and screen reader order, since the header has the same switch", async () => {
+    const html = await readExport("index.html");
+    const styles = await loadBuiltStyles();
+    const button = html.match(/<button[^>]*class="sky-button"[^>]*>/)[0];
+
+    assert.match(button, /tabindex="-1"/i);
+    assert.match(button, /aria-hidden="true"/);
+    assertDeclaration(styles, ".sky-button", "display", "none");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas[data-ready] + .sky-button", "z-index", "1");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:has(.home) .site-header", "z-index", "2");
+    assert.match(html.slice(0, html.indexOf("<main")), /<button class="theme-toggle"/);
+});

@@ -1,4 +1,5 @@
-.hill-canvas {
+.hill-canvas,
+.sky-button {
     display: none;
 }
 
@@ -15,6 +16,26 @@
 
 :root[data-scene="on"] .hill-canvas[data-ready] {
     opacity: 1;
+}
+
+:root[data-scene="on"] .hill-canvas[data-ready] + .sky-button {
+    position: fixed;
+    z-index: 1;
+    display: block;
+    min-width: 44px;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-scene="on"] body:has(.home) .site-header {
+    position: relative;
+    z-index: 2;
 }
 
 :root[data-scene="on"] .home .photo-stack,
