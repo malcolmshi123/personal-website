@@ -8,3 +8,5 @@ export const dusk = new Color("#d88f62");
 export const sunColor = new Color("#944124");
 export const moonColor = new Color("#df937a");
 export const starColor = new Color("#fbf4e8");
+export const woodColor = new Color("#7a5236");
+export const leafColor = new Color("#6f8250");

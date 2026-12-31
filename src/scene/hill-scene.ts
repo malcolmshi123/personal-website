@@ -13,11 +13,12 @@ import {
     WebGLRenderer,
 } from "three";
 import type { Theme } from "@/lib/theme";
-import { hillHeight, layoutForWidth, type HillLayout } from "./hill";
+import { hillHeight, layoutFor, type HillLayout } from "./hill";
 import { easeOut, moveToward } from "./motion";
 import { day, night } from "./palette";
 import { createSky, sunRadius } from "./sky";
 import { lightAt } from "./sunset";
+import { createTrees } from "./trees";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
@@ -77,9 +78,10 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
     const sunLight = new DirectionalLight();
     const sky = createSky();
     const grass = createGrass();
-    let layout = layoutForWidth(canvas.clientWidth);
+    let layout = layoutFor(canvas.clientWidth, canvas.clientHeight);
     const ground = new Mesh(createGround(layout), grass.material);
-    scene.add(skyLight, sunLight, sky.group, ground);
+    let trees = createTrees(layout);
+    scene.add(skyLight, sunLight, sky.group, ground, trees.group);
 
     let nightTarget = theme === "dark" ? 1 : 0;
     let nightAmount = nightTarget;
@@ -156,12 +158,16 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
             startAnimating();
         },
         resize(width, height) {
-            const nextLayout = layoutForWidth(width);
+            const nextLayout = layoutFor(width, height);
 
             if (nextLayout !== layout) {
                 layout = nextLayout;
                 ground.geometry.dispose();
                 ground.geometry = createGround(layout);
+                scene.remove(trees.group);
+                trees.dispose();
+                trees = createTrees(layout);
+                scene.add(trees.group);
             }
 
             const view = layout.cameraFor(width / height);
@@ -178,6 +184,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
             cancelAnimationFrame(frame);
             ground.geometry.dispose();
             grass.material.dispose();
+            trees.dispose();
             sky.dispose();
             renderer.dispose();
         },

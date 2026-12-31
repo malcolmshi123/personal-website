@@ -1,15 +1,20 @@
 export type Point3 = readonly [x: number, y: number, z: number];
 type Site = readonly [x: number, z: number];
+type Tree = readonly [x: number, z: number, size: number];
 
 export type HillLayout = {
     sites: readonly Site[];
+    trees: readonly Tree[];
     light: Point3;
     lightScale: number;
     cameraFor(aspect: number): { position: Point3; target: Point3 };
 };
 
+const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [5.6, -2.8, 1.5], [4.5, -4.8, 1]];
+
 const wideLayout: HillLayout = {
     sites: [[0.3, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
+    trees: sideTrees,
     light: [3.76, 3.21, -5.73],
     lightScale: 0.9,
     cameraFor(aspect) {
@@ -20,6 +25,7 @@ const wideLayout: HillLayout = {
 
 const phoneLayout: HillLayout = {
     sites: [[0.1, -2.2], [-1.55, 0.1], [1.6, 0], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
+    trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
     light: [2.09, 4.9, -6.83],
     lightScale: 0.7,
     cameraFor() {
@@ -27,10 +33,17 @@ const phoneLayout: HillLayout = {
     },
 };
 
+const shortWideLayout: HillLayout = { ...wideLayout, trees: wideLayout.trees.filter(([x]) => x > 0) };
+const shortPhoneLayout: HillLayout = { ...phoneLayout, trees: [] };
 const phoneMaxWidth = 760;
+const shortMaxHeight = 600;
 
-export function layoutForWidth(width: number): HillLayout {
-    return width <= phoneMaxWidth ? phoneLayout : wideLayout;
+export function layoutFor(width: number, height: number): HillLayout {
+    if (width <= phoneMaxWidth) {
+        return height <= shortMaxHeight ? shortPhoneLayout : phoneLayout;
+    }
+
+    return height <= shortMaxHeight ? shortWideLayout : wideLayout;
 }
 
 function naturalHeight(x: number, z: number): number {

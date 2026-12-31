@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cssTimeToMs } from "../src/lib/theme.ts";
-import { layoutForWidth } from "../src/scene/hill.ts";
+import { layoutFor } from "../src/scene/hill.ts";
 import { lightAt, moonRise, sunRise } from "../src/scene/sunset.ts";
 
-const skyHeights = [390, 1440].map((width) => layoutForWidth(width).light[1]);
+const skyHeights = [390, 1440].map((width) => layoutFor(width, 800).light[1]);
 const steps = Array.from({ length: 101 }, (_, index) => index / 100);
 
 test("the sun is up by day and the moon takes the same place at night", () => {
