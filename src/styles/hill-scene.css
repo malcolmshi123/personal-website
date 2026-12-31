@@ -55,6 +55,12 @@
     }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-scene="on"]:has(.home) {
+        --theme-fade: 1500ms ease;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     :root[data-scene="on"] .hill-canvas {
         transition: none;

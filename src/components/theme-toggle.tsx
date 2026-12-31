@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { currentTheme, nextTheme, readStoredTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks, themeFadeMs, type Theme } from "@/lib/theme";
+import { currentTheme, nextTheme, readStoredTheme, readThemeFadeMs, saveThemeChoice, shouldFollowSystem, syncFaviconLinks, type Theme } from "@/lib/theme";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -41,7 +41,7 @@ let themeSwitchTimer: number | undefined;
 function markThemeSwitching(root: HTMLElement) {
     root.dataset.themeSwitching = "";
     window.clearTimeout(themeSwitchTimer);
-    themeSwitchTimer = window.setTimeout(() => delete root.dataset.themeSwitching, themeFadeMs);
+    themeSwitchTimer = window.setTimeout(() => delete root.dataset.themeSwitching, readThemeFadeMs());
 }
 
 export default function ThemeToggle() {

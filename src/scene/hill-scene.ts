@@ -1,6 +1,5 @@
 import {
     Color,
-    ColorManagement,
     DirectionalLight,
     HemisphereLight,
     LinearSRGBColorSpace,
@@ -14,6 +13,9 @@ import {
 } from "three";
 import type { Theme } from "@/lib/theme";
 import { hillHeight, layoutForWidth, type HillLayout } from "./hill";
+import { day, night } from "./palette";
+import { createSky } from "./sky";
+import { lightAt } from "./sunset";
 
 export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
@@ -21,11 +23,9 @@ export type HillScene = {
     dispose(): void;
 };
 
-ColorManagement.enabled = false;
-
 const fullLight = Math.PI;
-const day = { grass: new Color("#b9c9ab"), sun: new Color("#ffe2bd"), sunStrength: 0.55, skyStrength: 0.8, slopeShade: 0.105 };
-const night = { grass: new Color("#333f2a"), sun: new Color("#a9b4d6"), sunStrength: 0.34, skyStrength: 0.92, slopeShade: 0.36 };
+const dayLight = { sunStrength: 0.55, skyStrength: 0.8, slopeShade: 0.105 };
+const nightLight = { sunStrength: 0.34, skyStrength: 0.92, slopeShade: 0.36 };
 
 const slopeShading = `
     float facing = clamp(dot(normal, directionalLights[0].direction) / sunHeight, 0.0, 1.6);
@@ -61,40 +61,48 @@ function createGround(layout: HillLayout): PlaneGeometry {
 }
 
 export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillScene {
-    const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+    const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(38, 1, 0.1, 80);
     const skyLight = new HemisphereLight("#ffffff", "#b0a58c");
     const sunLight = new DirectionalLight();
+    const sky = createSky();
     const grass = createGrass();
-    const ground = new Mesh(new PlaneGeometry(), grass.material);
-    scene.add(skyLight, sunLight, ground);
+    let layout = layoutForWidth(canvas.clientWidth);
+    const ground = new Mesh(createGround(layout), grass.material);
+    scene.add(skyLight, sunLight, sky.group, ground);
 
-    let layout: HillLayout | null = null;
     let nightTarget = theme === "dark" ? 1 : 0;
     let nightAmount = nightTarget;
     let frame = 0;
     let lastFrameTime = 0;
     let fadeDuration = 0;
 
-    function applyLight() {
+    function updateLight() {
         const amount = MathUtils.smoothstep(nightAmount, 0, 1);
-        const sunStrength = MathUtils.lerp(day.sunStrength, night.sunStrength, amount);
+        const [x, y, z] = layout.light;
+        const light = lightAt(amount, y);
+        const sunStrength = (light.source === "sun" ? dayLight : nightLight).sunStrength * light.strength;
+
+        sunLight.position.set(x, Math.max(0.5, light.height), z);
         const sunHeight = sunLight.position.y / sunLight.position.length();
 
         grass.material.color.lerpColors(day.grass, night.grass, amount);
-        skyLight.intensity = MathUtils.lerp(day.skyStrength, night.skyStrength, amount) * fullLight;
-        sunLight.color.lerpColors(day.sun, night.sun, amount);
+        skyLight.intensity = MathUtils.lerp(dayLight.skyStrength, nightLight.skyStrength, amount) * fullLight;
+        sunLight.color.lerpColors(day.light, night.light, amount);
         sunLight.intensity = sunStrength * fullLight;
         grass.uniforms.sunHeight.value = sunHeight;
         grass.uniforms.flatSunlight.value.copy(sunLight.color).multiplyScalar(sunStrength * sunHeight);
-        grass.uniforms.slopeShade.value = MathUtils.lerp(day.slopeShade, night.slopeShade, amount);
+        grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
+
+        sky.update(layout, camera, amount);
+        renderer.setClearColor(sky.color);
     }
 
     function render() {
-        applyLight();
+        updateLight();
         renderer.render(scene, camera);
     }
 
@@ -131,7 +139,6 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
                 layout = nextLayout;
                 ground.geometry.dispose();
                 ground.geometry = createGround(layout);
-                sunLight.position.set(...layout.light);
             }
 
             const view = layout.cameraFor(width / height);
@@ -147,6 +154,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
             cancelAnimationFrame(frame);
             ground.geometry.dispose();
             grass.material.dispose();
+            sky.dispose();
             renderer.dispose();
         },
     };

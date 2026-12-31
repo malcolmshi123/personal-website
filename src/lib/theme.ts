@@ -1,6 +1,13 @@
 export type Theme = "light" | "dark";
 
-export const themeFadeMs = 800;
+export function cssTimeToMs(value: string): number {
+    const time = Number.parseFloat(value);
+    return /^\s*[\d.]+ms/.test(value) ? time : time * 1000;
+}
+
+export function readThemeFadeMs(): number {
+    return cssTimeToMs(getComputedStyle(document.documentElement).getPropertyValue("--theme-fade"));
+}
 
 export function currentTheme(): Theme {
     return document.documentElement.dataset.theme === "dark" ? "dark" : "light";

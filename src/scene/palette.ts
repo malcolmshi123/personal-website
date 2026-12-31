@@ -1,0 +1,10 @@
+import { Color, ColorManagement } from "three";
+
+ColorManagement.enabled = false;
+
+export const day = { sky: new Color("#e9dcc5"), grass: new Color("#b9c9ab"), light: new Color("#ffe2bd") };
+export const night = { sky: new Color("#1b1712"), grass: new Color("#333f2a"), light: new Color("#a9b4d6") };
+export const dusk = new Color("#d88f62");
+export const sunColor = new Color("#944124");
+export const moonColor = new Color("#df937a");
+export const starColor = new Color("#fbf4e8");

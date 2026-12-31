@@ -966,3 +966,11 @@ test("the 3D library stays out of the homepage's first scripts", async () => {
         assert.doesNotMatch(await readFile(new URL(`../../out/${script}`, import.meta.url), "utf8"), /WebGLRenderer/, script);
     }
 });
+
+test("the 3D homepage gives the sunset more time, except under reduced motion", async () => {
+    const styles = await loadBuiltStyles();
+    const fades = styles.declarations.filter((declaration) => declaration.property === "--theme-fade" && declaration.selector.includes("data-scene"));
+
+    assert.equal(fades.length, 1);
+    assert.match(fades[0].within, /prefers-reduced-motion:\s*no-preference/);
+});

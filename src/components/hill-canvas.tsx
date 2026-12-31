@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { currentTheme, themeFadeMs } from "@/lib/theme";
+import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene } from "@/scene/hill-scene";
 
 export default function HillCanvas() {
@@ -15,7 +15,6 @@ export default function HillCanvas() {
             return;
         }
 
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         let scene: HillScene | null = null;
         let stopped = false;
 
@@ -24,7 +23,7 @@ export default function HillCanvas() {
                 scene?.resize(canvas.clientWidth, canvas.clientHeight);
             }
         });
-        const themeObserver = new MutationObserver(() => scene?.setTheme(currentTheme(), reducedMotion.matches ? 0 : themeFadeMs));
+        const themeObserver = new MutationObserver(() => scene?.setTheme(currentTheme(), readThemeFadeMs()));
 
         function stop() {
             stopped = true;
