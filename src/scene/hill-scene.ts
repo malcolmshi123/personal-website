@@ -30,28 +30,49 @@ export type HillScene = {
 };
 
 const fullLight = Math.PI;
+const lightDistance = 14;
 const hoverMs = 200;
 const hoverGrowth = 0.12;
-const dayLight = { sunStrength: 0.55, skyStrength: 0.8, slopeShade: 0.105 };
-const nightLight = { sunStrength: 0.34, skyStrength: 0.92, slopeShade: 0.36 };
+const dayLight = { sunStrength: 0.55, skyStrength: 0.8, slopeShade: 0.105, shadowShade: 0.055 };
+const nightLight = { sunStrength: 0.34, skyStrength: 0.92, slopeShade: 0.36, shadowShade: 0.09 };
 
-const slopeShading = `
+const grassShading = `
     float facing = clamp(dot(normal, directionalLights[0].direction) / sunHeight, 0.0, 1.6);
-    vec3 outgoingLight = (reflectedLight.indirectDiffuse + diffuseColor.rgb * flatSunlight) * (1.0 + slopeShade * (facing - 1.0));
+    vec3 outgoingLight = (reflectedLight.indirectDiffuse + diffuseColor.rgb * flatSunlight)
+        * (1.0 + slopeShade * (facing - 1.0) - shadowShade * (1.0 - getShadowMask()) * min(facing, 1.0));
 `;
+
+const grassUniforms = `
+    uniform float sunHeight;
+    uniform vec3 flatSunlight;
+    uniform float slopeShade;
+    uniform float shadowShade;
+    #include <shadowmask_pars_fragment>
+`;
+
+function createSunLight(): DirectionalLight {
+    const light = new DirectionalLight();
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.normalBias = 0.03;
+    light.shadow.bias = -0.0006;
+    Object.assign(light.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 0.5, far: 40 });
+    return light;
+}
 
 function createGrass() {
     const uniforms = {
         sunHeight: { value: 1 },
         flatSunlight: { value: new Color() },
         slopeShade: { value: 0 },
+        shadowShade: { value: 0 },
     };
     const material = new MeshLambertMaterial();
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.fragmentShader = shader.fragmentShader
-            .replace("void main() {", "uniform float sunHeight;\nuniform vec3 flatSunlight;\nuniform float slopeShade;\nvoid main() {")
-            .replace(/vec3 outgoingLight = [^;]+;/, slopeShading);
+            .replace("void main() {", `${grassUniforms}void main() {`)
+            .replace(/vec3 outgoingLight = [^;]+;/, grassShading);
     };
     return { material, uniforms };
 }
@@ -71,15 +92,17 @@ function createGround(layout: HillLayout): PlaneGeometry {
 export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillScene {
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
+    renderer.shadowMap.enabled = true;
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(38, 1, 0.1, 80);
     const skyLight = new HemisphereLight("#ffffff", "#b0a58c");
-    const sunLight = new DirectionalLight();
+    const sunLight = createSunLight();
     const sky = createSky();
     const grass = createGrass();
     let layout = layoutFor(canvas.clientWidth, canvas.clientHeight);
     const ground = new Mesh(createGround(layout), grass.material);
+    ground.receiveShadow = true;
     let trees = createTrees(layout);
     scene.add(skyLight, sunLight, sky.group, ground, trees.group);
 
@@ -97,8 +120,8 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
         const light = lightAt(amount, y);
         const sunStrength = (light.source === "sun" ? dayLight : nightLight).sunStrength * light.strength;
 
-        sunLight.position.set(x, Math.max(0.5, light.height), z);
-        const sunHeight = sunLight.position.y / sunLight.position.length();
+        sunLight.position.set(x, Math.max(0.5, light.height), z).setLength(lightDistance);
+        const sunHeight = sunLight.position.y / lightDistance;
 
         grass.material.color.lerpColors(day.grass, night.grass, amount);
         skyLight.intensity = MathUtils.lerp(dayLight.skyStrength, nightLight.skyStrength, amount) * fullLight;
@@ -107,6 +130,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
         grass.uniforms.sunHeight.value = sunHeight;
         grass.uniforms.flatSunlight.value.copy(sunLight.color).multiplyScalar(sunStrength * sunHeight);
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
+        grass.uniforms.shadowShade.value = MathUtils.lerp(dayLight.shadowShade, nightLight.shadowShade, amount) * light.strength;
 
         sky.update(layout, camera, amount, 1 + hoverGrowth * easeOut(hoverAmount));
         renderer.setClearColor(sky.color);

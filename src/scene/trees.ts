@@ -35,6 +35,9 @@ export function createTrees(layout: HillLayout): Trees {
         });
     });
 
+    trunks.castShadow = true;
+    leaves.castShadow = true;
+
     return {
         group: new Group().add(trunks, leaves),
         dispose() {
