@@ -13,7 +13,7 @@ import {
     WebGLRenderer,
 } from "three";
 import type { Theme } from "@/lib/theme";
-import { hillHeight, layoutFor, type HillLayout } from "./hill";
+import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
 import { easeOut, moveToward } from "./motion";
 import { day, night } from "./palette";
 import { createSky, sunRadius } from "./sky";
@@ -78,7 +78,7 @@ function createGrass() {
 }
 
 function createGround(layout: HillLayout): PlaneGeometry {
-    const geometry = new PlaneGeometry(44, 36, 220, 180).rotateX(-Math.PI / 2).translate(0, 0, 7);
+    const geometry = new PlaneGeometry(44, 36, 220, 180).rotateX(-Math.PI / 2).translate(0, 0, groundFarEdge + 18);
     const positions = geometry.attributes.position;
 
     for (let index = 0; index < positions.count; index += 1) {
@@ -160,8 +160,8 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme): HillSc
     }
 
     function findSkySpot(width: number, height: number): SkySpot {
-        const center = new Vector3(...layout.light);
-        const top = new Vector3(0, sunRadius * layout.lightScale, 0).applyQuaternion(camera.quaternion).add(center);
+        const center = new Vector3(...layout.sun);
+        const top = new Vector3(0, sunRadius * layout.sunScale, 0).applyQuaternion(camera.quaternion).add(center);
         center.project(camera);
         top.project(camera);
         return {

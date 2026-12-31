@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { hillHeight, layoutFor } from "../src/scene/hill.ts";
+import { groundFarEdge, hillHeight, layoutFor } from "../src/scene/hill.ts";
 
 const phone = layoutFor(390, 800);
 const laptop = layoutFor(1440, 800);
@@ -68,4 +68,10 @@ test("short screens drop the trees the text would cover and keep everything else
     assert.deepEqual(smallPhone.trees, []);
     assert.equal(sideways.sites, laptop.sites);
     assert.equal(smallPhone.sites, phone.sites);
+});
+
+test("the sun and moon are past the far edge of the ground, so they set behind the horizon and not into the grass", () => {
+    for (const layout of [laptop, phone]) {
+        assert.ok(layout.sun[2] < groundFarEdge);
+    }
 });

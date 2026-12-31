@@ -66,8 +66,8 @@ export function createSky(): Sky {
         group,
         color,
         update(layout, camera, nightAmount, growth) {
-            const [x, y, z] = layout.light;
-            const scale = layout.lightScale * growth;
+            const [x, y, z] = layout.sun;
+            const scale = layout.sunScale * growth;
 
             sun.position.set(x, y + sunRise(nightAmount), z);
             moon.position.set(x, y + moonRise(nightAmount), z);
