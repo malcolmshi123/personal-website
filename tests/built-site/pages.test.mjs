@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { projectsDescription } from "../../src/content/projects.ts";
-import { canonicalValue, loadBuiltStyles } from "./built-css.mjs";
+import { canonicalSelector, canonicalValue, loadBuiltStyles, readBuiltCss } from "./built-css.mjs";
 
 function assertDeclaration(styles, selector, property, expected, within = "") {
     const value = styles.value(selector, property, within);
@@ -986,4 +986,22 @@ test("the clickable sun stays out of the keyboard and screen reader order, since
     assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas[data-ready] + .sky-button", "z-index", "1");
     assertDeclaration(styles, ":root[data-scene=\"on\"] body:has(.home) .site-header", "z-index", "2");
     assert.match(html.slice(0, html.indexOf("<main")), /<button class="theme-toggle"/);
+});
+
+test("theme colors fade once at the root, and nothing else fades its own color during a switch", async () => {
+    const styles = await loadBuiltStyles();
+    const switching = ":root[data-theme-switching]";
+    const fading = styles.value(switching, "transition").split(",").map((part) => part.trim().split(" ")[0]);
+    const isColor = (value) => /^(#|rgb)/.test(value);
+    const themed = styles.declarations
+        .filter((item) => item.selector === canonicalSelector(":root[data-theme=\"dark\"]") && item.property.startsWith("--") && isColor(item.value))
+        .map((item) => item.property);
+
+    assert.ok(themed.length > 10);
+    assert.deepEqual([...fading].sort(), [...themed].sort());
+    const css = await readBuiltCss();
+    for (const name of themed) {
+        assert.match(css, new RegExp(`@property ${name}\\s*\\{[^}]*syntax:\\s*"<color>"`), name);
+    }
+    assertDeclaration(styles, `${switching} ::before`, "transition", "none !important");
 });

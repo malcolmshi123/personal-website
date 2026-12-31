@@ -1,3 +1,19 @@
+@property --sky { syntax: "<color>"; inherits: true; initial-value: #e9dcc5; }
+@property --heading { syntax: "<color>"; inherits: true; initial-value: #1b1712; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #33241a; }
+@property --ink-soft { syntax: "<color>"; inherits: true; initial-value: #5e4838; }
+@property --brick { syntax: "<color>"; inherits: true; initial-value: #944124; }
+@property --olive { syntax: "<color>"; inherits: true; initial-value: #4d5e34; }
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #b9c9ab; }
+@property --ground-ink { syntax: "<color>"; inherits: true; initial-value: #1b1712; }
+@property --ground-soft { syntax: "<color>"; inherits: true; initial-value: #4a3e2a; }
+@property --ground-link { syntax: "<color>"; inherits: true; initial-value: #7d3319; }
+@property --placeholder { syntax: "<color>"; inherits: true; initial-value: #e1c9af; }
+@property --rule { syntax: "<color>"; inherits: true; initial-value: #d7bfa6; }
+@property --field { syntax: "<color>"; inherits: true; initial-value: #f6efe3; }
+@property --field-border { syntax: "<color>"; inherits: true; initial-value: #806a57; }
+@property --card-edge { syntax: "<color>"; inherits: true; initial-value: rgb(27 23 18 / 0.08); }
+
 :root {
     --sky: #e9dcc5;
     --heading: #1b1712;
@@ -163,11 +179,29 @@ h1 {
     transform: translateY(0);
 }
 
+:root[data-theme-switching] {
+    transition:
+        --sky var(--theme-fade),
+        --heading var(--theme-fade),
+        --ink var(--theme-fade),
+        --ink-soft var(--theme-fade),
+        --brick var(--theme-fade),
+        --olive var(--theme-fade),
+        --ground var(--theme-fade),
+        --ground-ink var(--theme-fade),
+        --ground-soft var(--theme-fade),
+        --ground-link var(--theme-fade),
+        --placeholder var(--theme-fade),
+        --rule var(--theme-fade),
+        --field var(--theme-fade),
+        --field-border var(--theme-fade),
+        --card-edge var(--theme-fade);
+}
+
 :root[data-theme-switching] *:not(.theme-toggle, .theme-toggle *),
 :root[data-theme-switching] *::before,
 :root[data-theme-switching] *::after {
-    transition: color var(--theme-fade), background-color var(--theme-fade), border-color var(--theme-fade), fill var(--theme-fade),
-    stroke var(--theme-fade), text-decoration-color var(--theme-fade), outline-color var(--theme-fade) !important;
+    transition: none !important;
 }
 
 .link-icon {
