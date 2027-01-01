@@ -35,7 +35,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-:root[data-scene="on"] .hill-canvas[data-ready] ~ :is(.hill-labels, .hill-photos) {
+:root[data-scene="on"] .hill-canvas[data-ready] ~ :is(.hill-labels, .hill-photos:has(button:not([hidden]))) {
     display: block;
 }
 

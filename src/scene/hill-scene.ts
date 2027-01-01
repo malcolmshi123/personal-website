@@ -159,8 +159,23 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
 
-    function growthOf(target: HoverTarget): number {
-        return 1 + hoverGrowth * easeOut(hovers.get(target)?.amount ?? 0);
+    function applyHovers(atRest = false) {
+        for (const [target, { amount }] of hovers) {
+            const grown = atRest ? 0 : easeOut(amount);
+
+            if (typeof target === "number") {
+                objects.setGrowth(target, 1 + hoverGrowth * grown);
+            } else if (target !== "sky") {
+                galleryCards.setLift(Number(target.slice("photo ".length)), grown);
+            }
+        }
+    }
+
+    function findRestingPhotoSpots(width: number, height: number): PhotoSpot[] {
+        applyHovers(true);
+        const spots = galleryCards.photos.map((_photo, index) => galleryCards.findSpot(index, homeCamera, width, height));
+        applyHovers();
+        return spots;
     }
 
     function updateLight(sunOpacity: number) {
@@ -181,7 +196,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
         grass.uniforms.shadowShade.value = MathUtils.lerp(dayLight.shadowShade, nightLight.shadowShade, amount) * light.strength;
 
-        sky.update(sun, camera, amount, growthOf("sky"), sunOpacity);
+        sky.update(sun, camera, amount, 1 + hoverGrowth * easeOut(hovers.get("sky")?.amount ?? 0), sunOpacity);
         renderer.setClearColor(sky.color);
     }
 
@@ -189,8 +204,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         return fromPose && toPose ? mixPoses(fromPose, toPose, easeOut(moveAmount)) : null;
     }
 
-    function resize() {
-        const ratio = sharpness.ratioFor(window.devicePixelRatio);
+    function resize(isStill: boolean) {
+        const ratio = sharpness.ratioFor(window.devicePixelRatio, isStill);
 
         if (canvas.width !== Math.floor(screen.width * ratio) || canvas.height !== Math.floor(screen.height * ratio)) {
             renderer.setPixelRatio(ratio);
@@ -198,14 +213,14 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         }
     }
 
-    function render() {
+    function render(isStill = frame === 0) {
         const pose = currentPose();
 
         if (!pose) {
             return;
         }
 
-        resize();
+        resize(isStill);
         applyPose(camera, pose, screen.width, screen.height);
         updateLight(pose.sunOpacity);
         renderer.render(scene, camera);
@@ -227,19 +242,14 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         }
         let settled = nightAmount === nightTarget && moveAmount === 1;
 
-        for (const [target, hover] of hovers) {
+        for (const hover of hovers.values()) {
             renderer.shadowMap.needsUpdate ||= hover.amount !== hover.target;
             hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
             settled &&= hover.amount === hover.target;
-
-            if (typeof target === "number") {
-                objects.setGrowth(target, growthOf(target));
-            } else if (target !== "sky") {
-                galleryCards.setLift(Number(target.slice("photo ".length)), easeOut(hover.amount));
-            }
         }
 
-        render();
+        applyHovers();
+        render(settled);
         frame = settled ? 0 : requestAnimationFrame(animate);
     }
 
@@ -350,12 +360,12 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
 
             toPose = nextPose;
             screen = { width, height };
-            render();
+            render(moveAmount === 1);
             startAnimating();
             return {
                 sky: findSkySpot(homeCamera, width, height),
                 objects: objects.findSpots(homeCamera, width, height),
-                photos: galleryCards.photos.map((_photo, index) => galleryCards.findSpot(index, homeCamera, width, height)),
+                photos: findRestingPhotoSpots(width, height),
             };
         },
         findPhotoSpot(index) {

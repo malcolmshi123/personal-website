@@ -1,6 +1,7 @@
 const slowestFrameMs = 30;
-const fullRatio = 2;
-const lightRatio = 1.25;
+const pausedMs = 500;
+const fullRatio = { still: 3, moving: 2 };
+const lightRatio = { still: 2, moving: 1.25 };
 
 export function createSharpness() {
     let frames = 0;
@@ -9,16 +10,19 @@ export function createSharpness() {
 
     return {
         note(elapsedMs: number) {
-            frames += 1;
-            spentMs += elapsedMs;
+            if (elapsedMs < pausedMs) {
+                frames += 1;
+                spentMs += elapsedMs;
+            }
         },
         finishGlide() {
             isLight ||= frames > 0 && spentMs / frames > slowestFrameMs;
             frames = 0;
             spentMs = 0;
         },
-        ratioFor(screenRatio: number): number {
-            return Math.min(screenRatio, isLight ? lightRatio : fullRatio);
+        ratioFor(screenRatio: number, isStill: boolean): number {
+            const ratio = isLight ? lightRatio : fullRatio;
+            return Math.min(screenRatio, isStill ? ratio.still : ratio.moving);
         },
     };
 }

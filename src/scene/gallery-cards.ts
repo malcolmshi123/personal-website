@@ -51,6 +51,14 @@ function cropToCard(texture: Texture, width: number, height: number) {
 
 const photoTint = new Color(0.94, 0.94, 0.94);
 
+function createPhotoMaterial(): MeshBasicMaterial {
+    const material = new MeshBasicMaterial({ color: photoTint });
+    material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "diffuseColor *= texture2D(map, vMapUv, -1.0);");
+    };
+    return material;
+}
+
 function createPhotoShape(): ShapeGeometry {
     const geometry = new ShapeGeometry(roundedOutline(cardWidth, cardHeight, cardCorner), 8);
     const { position, uv } = geometry.attributes;
@@ -68,7 +76,7 @@ function createCard() {
         new MeshLambertMaterial({ color: paperColor, emissive: paperColor, emissiveIntensity: 0.2 }),
     );
     paper.castShadow = true;
-    const photo = new Mesh(createPhotoShape(), new MeshBasicMaterial({ color: photoTint }));
+    const photo = new Mesh(createPhotoShape(), createPhotoMaterial());
     photo.position.z = 0.017;
     photo.visible = false;
     return { group: new Group().add(paper, photo), photo };
