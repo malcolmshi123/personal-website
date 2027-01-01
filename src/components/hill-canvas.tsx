@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type PointerEvent } from "react";
 import { siteNavigation } from "@/content/site";
 import { tinyScreenQuery } from "@/lib/boot-script";
-import { bottomSheetQuery, bottomSheetTop, cameraMoveMs, sheetOpeningMs } from "@/lib/sheet";
+import { bottomSheetQuery, bottomSheetTop, cameraMoveMs, fullSheetPath, sheetOpeningMs } from "@/lib/sheet";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene, HoverTarget, OpenPage } from "@/scene/hill-scene";
@@ -26,9 +26,15 @@ function findOpenPage(pathname: string, width: number, height: number, top: numb
         return null;
     }
 
+    const index = siteNavigation.findIndex((page) => page.href === pathname);
+
+    if (pathname === fullSheetPath) {
+        return { index, hillWindow: { left: 0, top, right: width, bottom: height } };
+    }
+
     const isBottomSheet = window.matchMedia(bottomSheetQuery).matches;
     return {
-        index: siteNavigation.findIndex((page) => page.href === pathname),
+        index,
         hillWindow: {
             left: 0,
             top,
@@ -173,7 +179,8 @@ export default function HillCanvas() {
             return;
         }
 
-        document.documentElement.dataset.sheet = isHome ? "closing" : "opening";
+        const closing = previous === fullSheetPath ? "closing-full" : "closing";
+        document.documentElement.dataset.sheet = isHome ? closing : "opening";
         const timer = window.setTimeout(() => delete document.documentElement.dataset.sheet, isHome ? cameraMoveMs : sheetOpeningMs);
         return () => {
             window.clearTimeout(timer);

@@ -1065,6 +1065,21 @@ test("the sheet is one 80% layer with blur", async () => {
     assert.match(styles.value(sheet, "background"), /var\(--sky\) 80%/);
 });
 
+test("the Gallery's sheet covers the whole screen at 90%", async () => {
+    const styles = await loadBuiltStyles();
+    const { fullSheetPath } = await import("../../src/lib/sheet.ts");
+    const gallery = ":root[data-scene=\"on\"] body:has(.photos-page)";
+
+    assertDeclaration(styles, `${gallery}::before`, "inset", "0");
+    assert.match(styles.value(`${gallery}::before`, "background"), /var\(--sky\) 90%/);
+    assertDeclaration(styles, `${gallery} .main-content`, "width", "auto");
+
+    for (const page of pages) {
+        const html = await readExport(page);
+        assert.equal(/class="[^"]*\bphotos-page\b/.test(html), page === `${fullSheetPath.slice(1)}.html`, page);
+    }
+});
+
 test("the sheet's numbers match between the CSS and the scene", async () => {
     const styles = await loadBuiltStyles();
     const { bottomSheetQuery, bottomSheetTop, sheetOpeningMs } = await import("../../src/lib/sheet.ts");

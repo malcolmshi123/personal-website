@@ -8,7 +8,7 @@
 }
 
 :root[data-scene="on"] body:not(:has(.home))::before,
-:root[data-scene="on"][data-sheet="closing"] body::before {
+:root[data-scene="on"][data-sheet^="closing"] body::before {
     position: fixed;
     inset: 0 0 0 50%;
     z-index: -1;
@@ -16,6 +16,7 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     content: "";
+    transition: inset 420ms var(--ease-out), background-color 420ms var(--ease-out);
 }
 
 :root[data-scene="on"] body:not(:has(.home)) .site-header {
@@ -113,15 +114,15 @@
 
 @keyframes sheet-in {
     from {
-        transform: translateX(50vw);
+        transform: translateX(var(--sheet-travel, 50vw));
     }
 }
 
-:root[data-sheet="closing"] body::before {
+:root[data-sheet^="closing"] body::before {
     animation: sheet-out 320ms var(--ease-out) forwards;
 }
 
-:root[data-sheet="closing"] :is(.home-hero, .hill-labels) {
+:root[data-sheet^="closing"] :is(.home-hero, .hill-labels) {
     animation: home-return 400ms ease 450ms backwards;
 }
 
@@ -143,7 +144,7 @@
     }
 
     :root[data-scene="on"] body:not(:has(.home))::before,
-    :root[data-scene="on"][data-sheet="closing"] body::before {
+    :root[data-scene="on"][data-sheet^="closing"] body::before {
         position: absolute;
         inset: var(--sheet-top) 0 0;
         border-radius: 14px 14px 0 0;
@@ -183,17 +184,17 @@
 
     @keyframes sheet-in-from-below {
         from {
-            transform: translateY(64svh);
+            transform: translateY(var(--sheet-travel, 64svh));
         }
     }
 
     @keyframes sheet-out-below {
         to {
-            transform: translateY(64svh);
+            transform: translateY(100%);
         }
     }
 
-    :root[data-sheet="closing"] body::before {
+    :root[data-sheet^="closing"] body::before {
         animation-name: sheet-out-below;
     }
 
@@ -209,5 +210,55 @@
         padding: 8px 16px;
         border-radius: 14px;
         background: var(--sky);
+    }
+}
+
+:root[data-scene="on"] body:has(.photos-page) {
+    --sheet-travel: 100vw;
+}
+
+:root[data-scene="on"] body:has(.photos-page)::before,
+:root[data-scene="on"][data-sheet="closing-full"] body::before {
+    position: fixed;
+    inset: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--sky) 90%, transparent);
+}
+
+:root[data-scene="on"] body:has(.photos-page) .site-header {
+    position: relative;
+    right: auto;
+    left: auto;
+}
+
+:root[data-scene="on"] body:has(.photos-page) .main-content {
+    width: auto;
+    margin: 0;
+    padding-top: 0;
+}
+
+:root[data-scene="on"] body:has(.photos-page) .photos-page {
+    padding-top: 12px;
+}
+
+:root[data-scene="on"] body:has(.photos-page) .site-footer {
+    width: calc(100% - 2 * clamp(20px, 5vw, 72px));
+    max-width: calc(1280px - 2 * clamp(20px, 5vw, 72px));
+    margin-right: auto;
+    margin-left: auto;
+}
+
+:root[data-scene="on"] body:has(.photos-page) .sheet-close {
+    position: static;
+    width: fit-content;
+}
+
+:root[data-scene="on"] body:has(.photos-page) .sheet-close::before {
+    display: none;
+}
+
+@media (orientation: portrait) and (max-width: 1024px) {
+    :root[data-scene="on"] body:has(.photos-page) {
+        --sheet-travel: 100svh;
     }
 }
