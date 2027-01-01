@@ -15,6 +15,8 @@ export type BootWindow = {
     document: { documentElement: { dataset: Record<string, string | undefined> } };
 };
 
+export const tinyScreenQuery = "(max-width: 340px), (max-height: 340px), (orientation: portrait) and (max-height: 600px)";
+
 export function bootDocument(win: BootWindow): void {
     const dataset = win.document.documentElement.dataset;
 
@@ -35,7 +37,8 @@ export function bootDocument(win: BootWindow): void {
     }
 
     if (win.WebGL2RenderingContext) {
-        dataset.scene = "on";
+        const isTiny = win.matchMedia("(max-width: 340px), (max-height: 340px), (orientation: portrait) and (max-height: 600px)").matches;
+        dataset.scene = isTiny ? "tiny" : "on";
     }
 
     if (win.location.pathname === "/" && !win.matchMedia("(prefers-reduced-motion: reduce)").matches) {

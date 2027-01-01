@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bootDocument, bootScript } from "../src/lib/boot-script.ts";
+import { bootDocument, bootScript, tinyScreenQuery } from "../src/lib/boot-script.ts";
 import { darkFaviconHref, faviconHrefFor, nextTheme, readStoredTheme, resolveTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks } from "../src/lib/theme.ts";
 
 function createStorage(entries = {}) {
@@ -180,6 +180,16 @@ test("syncFaviconLinks switches every icon link, including the copy Next adds af
 
     syncFaviconLinks([original, added], "light");
     assert.deepEqual([original, added].map((link) => link.getAttribute("href")), ["/icon.svg?icon.abc123.svg", "/icon.svg?icon.abc123.svg"]);
+});
+
+test("bootDocument keeps the list on tiny screens, using the same query as the hill", () => {
+    const tiny = { ...createWindow(), WebGL2RenderingContext: class {} };
+    const matchMedia = tiny.matchMedia;
+    tiny.matchMedia = (query) => (query === tinyScreenQuery ? { matches: true } : matchMedia(query));
+
+    bootDocument(tiny);
+
+    assert.equal(tiny.document.documentElement.dataset.scene, "tiny");
 });
 
 test("bootDocument turns the 3D hill on only when the browser has WebGL 2", () => {

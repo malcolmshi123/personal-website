@@ -5,6 +5,7 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import { hillPages } from "@/content/home";
 import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
 import { createDealer } from "@/lib/photo-layout";
+import { tinyScreenQuery } from "@/lib/boot-script";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene, HoverTarget } from "@/scene/hill-scene";
@@ -31,7 +32,7 @@ export default function HillCanvas() {
         const skyButton = skyButtonRef.current;
         const root = document.documentElement;
 
-        if (!canvas || !skyButton || root.dataset.scene !== "on") {
+        if (!canvas || !skyButton || !root.dataset.scene) {
             return;
         }
 
@@ -64,7 +65,21 @@ export default function HillCanvas() {
         });
         const themeObserver = new MutationObserver(() => sceneRef.current?.setTheme(currentTheme(), readThemeFadeMs()));
 
+        const tinyScreen = window.matchMedia(tinyScreenQuery);
+
+        let started = false;
+
+        const followScreenSize = () => {
+            root.dataset.scene = tinyScreen.matches ? "tiny" : "on";
+
+            if (!tinyScreen.matches && !started) {
+                started = true;
+                start(canvas, skyButton);
+            }
+        };
+
         function stop() {
+            tinyScreen.removeEventListener("change", followScreenSize);
             stopped = true;
             sizeObserver.disconnect();
             themeObserver.disconnect();
@@ -104,7 +119,8 @@ export default function HillCanvas() {
         }
 
         canvas.addEventListener("webglcontextlost", showList);
-        start(canvas, skyButton);
+        tinyScreen.addEventListener("change", followScreenSize);
+        followScreenSize();
 
         return () => {
             canvas.removeEventListener("webglcontextlost", showList);
