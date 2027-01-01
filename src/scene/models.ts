@@ -1,5 +1,6 @@
 import {
     CircleGeometry,
+    CylinderGeometry,
     Group,
     LatheGeometry,
     Mesh,
@@ -7,12 +8,13 @@ import {
     MeshLambertMaterial,
     PlaneGeometry,
     SplineCurve,
+    TorusGeometry,
     Vector2,
     type BufferGeometry,
     type Color,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { cutWoodColor, darkColor, glowColor, keyColor, woodColor } from "./palette";
+import { brickColor, cutWoodColor, darkColor, glowColor, keyColor, woodColor } from "./palette";
 import { createSlab } from "./shapes";
 
 type Triple = readonly [x: number, y: number, z: number];
@@ -88,4 +90,50 @@ function createWorkspace(): Group {
     return workspace;
 }
 
-export const models = [createCross, createWorkspace];
+function createHammer(): Group {
+    return new Group().add(
+        shape(new CylinderGeometry(0.028, 0.032, 0.42, 12), cutWoodColor, [0, 0.21, 0]),
+        block([0.24, 0.09, 0.09], darkColor, [0, 0.42, 0], 0.035),
+    );
+}
+
+function createScrewdriver(): Group {
+    return new Group().add(
+        shape(new CylinderGeometry(0.014, 0.014, 0.2, 8), darkColor, [0, 0.1, 0]),
+        shape(new CylinderGeometry(0.045, 0.036, 0.2, 12), glowColor, [0, 0.27, 0]),
+    );
+}
+
+function createWrench(): Group {
+    const jaw = shape(new TorusGeometry(0.06, 0.024, 8, 20, Math.PI * 1.45).rotateZ(Math.PI * 0.775), keyColor, [0, 0.36, 0]);
+    return new Group().add(block([0.05, 0.32, 0.03], keyColor, [0, 0.15, 0], 0.012), jaw);
+}
+
+function createToolbox(): Group {
+    const top = 0.44;
+    const toolbox = new Group().add(
+        block([0.98, top, 0.52], brickColor, [0, top / 2, 0], 0.08),
+        slab([0.84, 0.38, 0.01], darkColor, [0, top + 0.002, 0], 0.05).rotateX(-Math.PI / 2),
+        slab([0.09, 0.1, 0.03], glowColor, [-0.27, top - 0.13, 0.262], 0.025),
+        slab([0.09, 0.1, 0.03], glowColor, [0.27, top - 0.13, 0.262], 0.025),
+        block([0.06, 0.44, 0.12], woodColor, [-0.4, top + 0.2, 0]),
+        block([0.06, 0.44, 0.12], woodColor, [0.4, top + 0.2, 0]),
+        shape(new CylinderGeometry(0.035, 0.035, 0.92, 16).rotateZ(Math.PI / 2), woodColor, [0, top + 0.36, 0]),
+    );
+
+    const tools = [
+        { tool: createHammer(), x: -0.2, lean: 0.16 },
+        { tool: createScrewdriver(), x: 0.03, lean: -0.1 },
+        { tool: createWrench(), x: 0.22, lean: -0.22 },
+    ];
+    for (const { tool, x, lean } of tools) {
+        tool.position.set(x, top - 0.12, 0.12);
+        tool.rotation.z = lean;
+        toolbox.add(tool);
+    }
+
+    toolbox.rotation.y = -0.18;
+    return toolbox;
+}
+
+export const models = [createCross, createWorkspace, createToolbox];

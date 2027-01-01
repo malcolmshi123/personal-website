@@ -14,7 +14,7 @@ export type HillLayout = {
 
 export const groundFarEdge = -11;
 
-const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [5.6, -2.8, 1.5], [4.5, -4.8, 1]];
+const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [5.6, -2.8, 1.5], [7.7, -4.4, 1]];
 
 const wideLayout: HillLayout = {
     sites: [[0, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
@@ -30,7 +30,7 @@ const wideLayout: HillLayout = {
 const portraitRightEdge = 231;
 
 const phoneLayout: HillLayout = {
-    sites: [[0, -2.2], [-1.55, 0.1], [1.6, 0], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
+    sites: [[0, -2.2], [-1.55, 0.1], [1.6, 0.35], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
     trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
     light: [2.09, 4.9, -6.83],
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },

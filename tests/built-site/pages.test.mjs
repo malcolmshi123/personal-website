@@ -1015,6 +1015,7 @@ test("each object on the hill has a real link, in the order of the navigation, a
     assert.deepEqual([...labels[1].matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((match) => [match[1], match[2]]), [
         ["/gospel", "The Good News"],
         ["/work", "Experience"],
+        ["/projects", "Projects"],
     ]);
     assert.ok(html.indexOf('class="greeting"') < html.indexOf('class="hill-labels"'));
     assertDeclaration(styles, ".hill-labels", "display", "none");
