@@ -6,9 +6,16 @@ import { hillPages } from "@/content/home";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene, HoverTarget } from "@/scene/hill-scene";
+import type { PageEdges } from "@/scene/view";
 
-function bottomOf(selector: string): number {
-    return document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+function findPageEdges(screenHeight: number): PageEdges {
+    const text = document.querySelector(".home-description")?.getBoundingClientRect();
+    return {
+        header: document.querySelector(".wordmark")?.getBoundingClientRect().bottom ?? 0,
+        textBottom: text?.bottom ?? 0,
+        textRight: text?.right ?? 0,
+        footer: document.querySelector(".site-footer-inner")?.getBoundingClientRect().top ?? screenHeight,
+    };
 }
 
 export default function HillCanvas() {
@@ -33,11 +40,7 @@ export default function HillCanvas() {
                 return;
             }
 
-            const { sky, objects } = scene.resize(target.clientWidth, target.clientHeight, {
-                menu: bottomOf(".site-navigation"),
-                text: bottomOf(".home-description"),
-                footer: document.querySelector(".site-footer-inner")?.getBoundingClientRect().top ?? target.clientHeight,
-            });
+            const { sky, objects } = scene.resize(target.clientWidth, target.clientHeight, findPageEdges(target.clientHeight));
             button.style.left = `${sky.x}px`;
             button.style.top = `${sky.y}px`;
             button.style.width = `${sky.radius * 2}px`;

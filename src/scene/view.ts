@@ -2,7 +2,7 @@ import { Vector3, type PerspectiveCamera } from "three";
 import { fitFrame } from "./frame";
 import { groundFarEdge, hillHeight, type HillLayout, type Point3 } from "./hill";
 
-export type PageEdges = { menu: number; text: number; footer: number };
+export type PageEdges = { header: number; textBottom: number; textRight: number; footer: number };
 
 export type SunPlace = { position: Point3; scale: number; travel: number };
 
@@ -10,7 +10,8 @@ export const sunRadius = 0.85;
 const sunDistance = -12.5;
 const crossHeight = 2.2;
 export const labelGap = 0.02;
-const labelHeight = 32;
+const labelHeight = 40;
+const halfLabelWidth = 60;
 const gap = 14;
 
 function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, height: number) {
@@ -33,10 +34,20 @@ export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: 
 
     const [peakX, peakZ] = layout.sites[0];
     const crossTop = new Vector3(peakX, hillHeight(layout, peakX, peakZ) + crossHeight, peakZ);
-    const labelYs = layout.sites.map((site) => toScreen(camera, labelAnchor(layout, site), width, height).y);
-    const scene = { top: toScreen(camera, crossTop, width, height).y, bottom: Math.max(...labelYs) + labelGap * height + labelHeight };
-    const room = { width, top: (layout.startsBelowText ? edges.text : edges.menu) + gap, bottom: edges.footer };
-    const frame = fitFrame(scene, room);
+    const labels = layout.sites.map((site) => toScreen(camera, labelAnchor(layout, site), width, height));
+    const scene = {
+        left: Math.min(...labels.map((label) => label.x)) - halfLabelWidth,
+        right: Math.max(...labels.map((label) => label.x)) + halfLabelWidth,
+        top: toScreen(camera, crossTop, width, height).y,
+        bottom: Math.max(...labels.map((label) => label.y)) + labelGap * height + labelHeight,
+    };
+    const room = {
+        left: layout.textSide === "left" ? edges.textRight : 0,
+        right: width,
+        top: (layout.textSide === "above" ? edges.textBottom : edges.header) + gap,
+        bottom: edges.footer,
+    };
+    const frame = fitFrame(scene, room, width);
     camera.setViewOffset(width * frame.scale, height * frame.scale, frame.offsetX, frame.offsetY, width, height);
 }
 

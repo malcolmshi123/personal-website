@@ -72,6 +72,8 @@ test("a phone held sideways drops the trees the text would cover and keeps every
     assert.ok(laptop.trees.some(([x]) => x < 0));
     assert.deepEqual(sideways.trees, laptop.trees.filter(([x]) => x > 0));
     assert.equal(sideways.sites, laptop.sites);
+    assert.equal(layoutFor(667, 375), sideways);
+    assert.equal(layoutFor(320, 568), phone);
 });
 
 test("the sun and moon are past the far edge of the ground, so they set behind the horizon and not into the grass", () => {

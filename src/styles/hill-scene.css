@@ -145,7 +145,11 @@
     }
 }
 
-@media (max-height: 600px) {
+@media (max-height: 600px) and (orientation: landscape) {
+    :root[data-scene="on"] .home-description {
+        max-width: 15em;
+    }
+
     :root[data-scene="on"] .home-description a {
         color: var(--ink);
     }
