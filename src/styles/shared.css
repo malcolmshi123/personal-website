@@ -4,7 +4,6 @@
     transform: scale(0.97);
 }
 
-.home-description a,
 .home-link,
 .home-ground a,
 .prose a,
@@ -14,7 +13,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .home-description a:hover,
     .home-link:hover,
     .home-ground a:hover,
     .prose a:hover,

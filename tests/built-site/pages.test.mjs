@@ -35,9 +35,7 @@ test("homepage HTML contains the greeting and description without JavaScript", a
     const description = html.match(/<p class="home-description">([\s\S]*?)<\/p>/);
 
     assert.ok(description, "homepage description is missing");
-    assert.equal(description[1].replace(/<[^>]+>/g, ""), "I’m a computer engineering graduate from Waterloo. I like to write blogs and take photos. Have a look around!");
-    assert.match(description[1], /<a href="\/blog">blogs<\/a>/);
-    assert.match(description[1], /<a href="\/photos">photos<\/a>/);
+    assert.equal(description[1].replace(/<[^>]+>/g, ""), "I’m a computer engineering graduate from Waterloo. Have a look around!");
 });
 
 const pages = ["index.html", "blog.html", "contact.html", "gospel.html", "photos.html", "projects.html", "work.html"];
