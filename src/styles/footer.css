@@ -83,17 +83,27 @@
 
 @media (max-width: 760px) {
     .site-footer-inner {
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: start;
+        grid-template-columns: auto auto;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding-bottom: 20px;
     }
 
-    .site-footer-verse-reference {
-        display: block;
+    .site-footer-verse {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        text-align: center;
+        font-size: clamp(12px, 3.6vw, 15px);
+        line-height: 20px;
+    }
+
+    .site-footer-copyright {
+        font-size: 14px;
+        line-height: 20px;
     }
 
     .site-footer-links {
-        justify-self: start;
-        margin: -5px 0 -5px -14px;
+        margin-block: -12px;
     }
 }
 

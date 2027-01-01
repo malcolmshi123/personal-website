@@ -180,6 +180,16 @@ body:has(.fit-screen) .site-footer {
     margin-top: 16px;
 }
 
+.prose > :last-child .work-entry:last-child,
+.article-list li:last-child {
+    padding-bottom: 0;
+}
+
+.prose > :last-child .work-entry:last-child > :last-child,
+.article-list li:last-child .article-date {
+    margin-bottom: 0;
+}
+
 .prose > .work-list:first-child {
     margin-top: clamp(40px, 5vw, 56px);
 }

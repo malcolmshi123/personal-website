@@ -1052,14 +1052,18 @@ test("each object on the hill has a real link, in the order of the navigation, a
     assertDeclaration(styles, ".hill-labels", "display", "none");
 });
 
-test("on phones the homepage footer is two rows, with the verse on one line and full-size tap targets", async () => {
+test("every page shares one phone footer: two rows, with the verse on one line and full-size tap targets", async () => {
     const styles = await loadBuiltStyles();
     const phone = "@media (max-width: 760px)";
-    const footer = ":root[data-scene=\"on\"] body:has(.home)";
 
-    assertDeclaration(styles, `${footer} .site-footer-verse`, "grid-area", /^1\/1\/(auto|2)\/-1$/, phone);
-    assertDeclaration(styles, `${footer} .site-footer-verse-reference`, "display", "inline", phone);
+    assertDeclaration(styles, ".site-footer-verse", "grid-area", /^1\/1\/(auto|2)\/-1$/, phone);
+    assertDeclaration(styles, ".site-footer-verse", "font-size", "clamp(12px, 3.6vw, 15px)", phone);
     assertDeclaration(styles, ".site-footer-links a", "min-height", "44px");
+
+    const homeOnly = styles.declarations.filter((item) => item.within.includes("760px") && item.selector.includes("body:has(.home)") && item.selector.includes(".site-footer"));
+    assert.deepEqual(homeOnly.map((item) => item.property), ["padding-top"]);
+    assertDeclaration(styles, ".site-footer-verse", "text-align", "center", "@media (max-width: 760px)");
+    assertDeclaration(styles, ":root[data-scene=on] body:not(:has(.home,.photos-page)) .site-footer-verse", "text-align", "center", "@media (orientation:landscape),(min-width:1025px)");
 });
 
 test("the hill's canvas is on every page so it stays loaded, but its links are only on the homepage", async () => {
