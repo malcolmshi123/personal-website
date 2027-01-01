@@ -2,23 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cssTimeToMs } from "../src/lib/theme.ts";
 import { layoutFor } from "../src/scene/hill.ts";
-import { lightAt, moonRise, sunRise } from "../src/scene/sunset.ts";
+import { lightAt, moonDrop, sunDrop } from "../src/scene/sunset.ts";
 
 const skyHeights = [390, 1440].map((width) => layoutFor(width, 800).light[1]);
 const steps = Array.from({ length: 101 }, (_, index) => index / 100);
 
 test("the sun is up by day and the moon takes the same place at night", () => {
-    assert.equal(sunRise(0), -0);
-    assert.equal(moonRise(1), -0);
-    assert.ok(sunRise(1) < -7);
-    assert.ok(moonRise(0) < -7);
+    assert.equal(sunDrop(0), 0);
+    assert.equal(moonDrop(1), 0);
+    assert.equal(sunDrop(1), 1);
+    assert.equal(moonDrop(0), 1);
 });
 
 test("the sun and the moon are never both above the horizon", () => {
-    for (const skyHeight of skyHeights) {
-        for (const amount of steps) {
-            assert.ok(skyHeight + sunRise(amount) <= 0 || skyHeight + moonRise(amount) <= 0, `${skyHeight} at ${amount}`);
-        }
+    const hidden = 1 / 1.35;
+    for (const amount of steps) {
+        assert.ok(sunDrop(amount) >= hidden || moonDrop(amount) >= hidden, `at ${amount}`);
     }
 });
 

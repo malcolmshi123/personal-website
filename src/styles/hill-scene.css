@@ -1,5 +1,6 @@
 .hill-canvas,
-.sky-button {
+.sky-button,
+.hill-labels {
     display: none;
 }
 
@@ -33,6 +34,42 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+:root[data-scene="on"] .hill-canvas[data-ready] ~ .hill-labels {
+    display: block;
+}
+
+.hill-label {
+    position: fixed;
+    z-index: 1;
+    padding: 6px;
+    color: var(--heading);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    transition: color 200ms var(--ease-out);
+}
+
+.hill-label::before {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: max(var(--object-width), 100%);
+    height: calc(var(--object-height) + 100%);
+    content: "";
+    transform: translateX(-50%);
+}
+
+.hill-label:hover {
+    color: var(--ground-link);
+}
+
+.hill-label:focus-visible {
+    outline-color: var(--ground-link);
+    outline-offset: 0;
+}
+
 :root[data-scene="on"] body:has(.home) .site-header {
     position: relative;
     z-index: 2;
@@ -54,6 +91,12 @@
     color: var(--ink);
     font-size: 18px;
     line-height: 1.5;
+}
+
+@media (min-width: 761px) and (min-height: 601px) and (orientation: landscape) {
+    :root[data-scene="on"] .home-description {
+        max-width: min(26em, calc(50vw - clamp(20px, 5vw, 72px) - 48px));
+    }
 }
 
 :root[data-scene="on"] .home-hero {

@@ -6,8 +6,9 @@ export type HillLayout = {
     sites: readonly Site[];
     trees: readonly Tree[];
     light: Point3;
-    sun: Point3;
-    sunScale: number;
+    sun: { position: Point3; scale: number; travel: number };
+    sunSpot?(width: number): { x: number; y: number; radius: number };
+    startsBelowText: boolean;
     cameraFor(aspect: number): { position: Point3; target: Point3 };
 };
 
@@ -16,36 +17,41 @@ export const groundFarEdge = -11;
 const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [5.6, -2.8, 1.5], [4.5, -4.8, 1]];
 
 const wideLayout: HillLayout = {
-    sites: [[0.3, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
+    sites: [[0, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
     trees: sideTrees,
     light: [3.76, 3.21, -5.73],
-    sun: [5.29, 2.97, -12.5],
-    sunScale: 1.27,
+    sun: { position: [5.29, 2.97, -12.5], scale: 1.27, travel: 7.5 },
+    startsBelowText: false,
     cameraFor(aspect) {
         const distance = Math.max(1, 1.5 / aspect);
         return { position: [0, 2.4 + 1.4 * distance, 10.9 * distance], target: [0, 1.5, 0] };
     },
 };
 
+const portraitRightEdge = 231;
+
 const phoneLayout: HillLayout = {
-    sites: [[0.1, -2.2], [-1.55, 0.1], [1.6, 0], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
+    sites: [[0, -2.2], [-1.55, 0.1], [1.6, 0], [-1.3, 2.9], [0.05, 1.6], [1.35, 2.9]],
     trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
     light: [2.09, 4.9, -6.83],
-    sun: [2.65, 4.02, -12.5],
-    sunScale: 0.89,
+    sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
+    sunSpot(width) {
+        const roomStart = portraitRightEdge;
+        return { x: (roomStart + width) / 2, y: 130, radius: Math.min(34, (width - roomStart) / 2 - 10) };
+    },
+    startsBelowText: true,
     cameraFor() {
         return { position: [0, 8.2, 14.5], target: [0, 2.3, 0] };
     },
 };
 
 const shortWideLayout: HillLayout = { ...wideLayout, trees: wideLayout.trees.filter(([x]) => x > 0) };
-const shortPhoneLayout: HillLayout = { ...phoneLayout, trees: [] };
 const phoneMaxWidth = 760;
 const shortMaxHeight = 600;
 
 export function layoutFor(width: number, height: number): HillLayout {
     if (width <= phoneMaxWidth) {
-        return height <= shortMaxHeight ? shortPhoneLayout : phoneLayout;
+        return phoneLayout;
     }
 
     return height <= shortMaxHeight ? shortWideLayout : wideLayout;
@@ -53,7 +59,7 @@ export function layoutFor(width: number, height: number): HillLayout {
 
 function naturalHeight(x: number, z: number): number {
     const ripples = 0.1 * Math.sin(x * 0.8 + 0.6) + 0.08 * Math.sin(x * 0.5 + z * 0.7);
-    return ripples + 2.2 * Math.exp(-((x - 0.3) ** 2 / 10 + (z + 2.2) ** 2 / 8));
+    return ripples + 2.2 * Math.exp(-(x ** 2 / 10 + (z + 2.2) ** 2 / 8));
 }
 
 function smoothstep(value: number): number {
@@ -64,7 +70,7 @@ function smoothstep(value: number): number {
 export function hillHeight(layout: HillLayout, x: number, z: number): number {
     let height = naturalHeight(x, z);
 
-    for (const [siteX, siteZ] of layout.sites) {
+    for (const [siteX, siteZ] of layout.sites.slice(1)) {
         const closeness = smoothstep((1.25 - Math.hypot(x - siteX, z - siteZ)) / 0.75);
         height += (naturalHeight(siteX, siteZ) - height) * closeness;
     }

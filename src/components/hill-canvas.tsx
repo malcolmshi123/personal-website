@@ -1,13 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, type PointerEvent } from "react";
+import { hillPages } from "@/content/home";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
-import type { HillScene } from "@/scene/hill-scene";
+import type { HillScene, HoverTarget } from "@/scene/hill-scene";
+
+function bottomOf(selector: string): number {
+    return document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+}
 
 export default function HillCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const skyButtonRef = useRef<HTMLButtonElement>(null);
+    const labelRefs = useRef<(HTMLAnchorElement | null)[]>([]);
     const sceneRef = useRef<HillScene | null>(null);
 
     useEffect(() => {
@@ -26,10 +33,21 @@ export default function HillCanvas() {
                 return;
             }
 
-            const spot = scene.resize(target.clientWidth, target.clientHeight);
-            button.style.left = `${spot.x}px`;
-            button.style.top = `${spot.y}px`;
-            button.style.width = `${spot.radius * 2}px`;
+            const { sky, objects } = scene.resize(target.clientWidth, target.clientHeight, {
+                menu: bottomOf(".site-navigation"),
+                text: bottomOf(".home-description"),
+            });
+            button.style.left = `${sky.x}px`;
+            button.style.top = `${sky.y}px`;
+            button.style.width = `${sky.radius * 2}px`;
+
+            objects.forEach((spot, index) => {
+                const label = labelRefs.current[index];
+                label?.style.setProperty("left", `${spot.x}px`);
+                label?.style.setProperty("top", `${spot.y}px`);
+                label?.style.setProperty("--object-width", `${spot.width}px`);
+                label?.style.setProperty("--object-height", `${spot.height}px`);
+            });
         }
 
         const sizeObserver = new ResizeObserver(() => {
@@ -63,6 +81,10 @@ export default function HillCanvas() {
                 sceneRef.current = createHillScene(target, currentTheme(), showList);
                 fitScene(sceneRef.current, target, button);
                 sizeObserver.observe(target);
+                const description = document.querySelector(".home-description");
+                if (description) {
+                    sizeObserver.observe(description);
+                }
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
                 target.dataset.ready = "true";
             } catch {
@@ -79,9 +101,15 @@ export default function HillCanvas() {
         };
     }, []);
 
-    function hoverSky(event: PointerEvent, hovered: boolean) {
-        if (event.pointerType === "mouse" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            sceneRef.current?.setSkyHover(hovered);
+    function grow(target: HoverTarget, hovered: boolean) {
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            sceneRef.current?.setHover(target, hovered);
+        }
+    }
+
+    function hover(event: PointerEvent, target: HoverTarget, hovered: boolean) {
+        if (event.pointerType === "mouse") {
+            grow(target, hovered);
         }
     }
 
@@ -96,9 +124,27 @@ export default function HillCanvas() {
                 aria-hidden="true"
                 onClick={switchTheme}
                 onMouseDown={(event) => event.preventDefault()}
-                onPointerEnter={(event) => hoverSky(event, true)}
-                onPointerLeave={(event) => hoverSky(event, false)}
+                onPointerEnter={(event) => hover(event, "sky", true)}
+                onPointerLeave={(event) => hover(event, "sky", false)}
             />
+            <nav className="hill-labels" aria-label="Around the site">
+                {hillPages.map((page, index) => (
+                    <Link
+                        key={page.href}
+                        ref={(link) => {
+                            labelRefs.current[index] = link;
+                        }}
+                        className="hill-label"
+                        href={page.href}
+                        onPointerEnter={(event) => hover(event, index, true)}
+                        onPointerLeave={(event) => hover(event, index, false)}
+                        onFocus={(event) => event.currentTarget.matches(":focus-visible") && grow(index, true)}
+                        onBlur={() => grow(index, false)}
+                    >
+                        {page.label}
+                    </Link>
+                ))}
+            </nav>
         </>
     );
 }

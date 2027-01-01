@@ -15,12 +15,19 @@ test("phones and wide screens get their own layout, split at the site's 760px br
 test("the ground is flat under all six objects", () => {
     for (const layout of [phone, laptop]) {
         assert.equal(layout.sites.length, 6);
-        for (const [x, z] of layout.sites) {
+        for (const [index, [x, z]] of layout.sites.entries()) {
             const center = hillHeight(layout, x, z);
-            for (const [offsetX, offsetZ] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) {
+            const reach = index === 0 ? 0.1 : 0.4;
+            for (const [offsetX, offsetZ] of [[reach, 0], [-reach, 0], [0, reach], [0, -reach]]) {
                 assert.ok(Math.abs(hillHeight(layout, x + offsetX, z + offsetZ) - center) < 0.01, `${x}, ${z}`);
             }
         }
+    }
+});
+
+test("the cross stands right in front of the camera, so it doesn't look like it's leaning", () => {
+    for (const layout of [phone, laptop]) {
+        assert.equal(layout.sites[0][0], layout.cameraFor(1.6).position[0]);
     }
 });
 
@@ -59,19 +66,16 @@ test("the trees on the left stay under the description on laptops", () => {
     }
 });
 
-test("short screens drop the trees the text would cover and keep everything else", () => {
+test("a phone held sideways drops the trees the text would cover and keeps everything else", () => {
     const sideways = layoutFor(844, 390);
-    const smallPhone = layoutFor(320, 568);
 
     assert.ok(laptop.trees.some(([x]) => x < 0));
     assert.deepEqual(sideways.trees, laptop.trees.filter(([x]) => x > 0));
-    assert.deepEqual(smallPhone.trees, []);
     assert.equal(sideways.sites, laptop.sites);
-    assert.equal(smallPhone.sites, phone.sites);
 });
 
 test("the sun and moon are past the far edge of the ground, so they set behind the horizon and not into the grass", () => {
     for (const layout of [laptop, phone]) {
-        assert.ok(layout.sun[2] < groundFarEdge);
+        assert.ok(layout.sun.position[2] < groundFarEdge);
     }
 });

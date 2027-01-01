@@ -1005,3 +1005,14 @@ test("theme colors fade once at the root, and nothing else fades its own color d
     }
     assertDeclaration(styles, `${switching} ::before`, "transition", "none !important");
 });
+
+test("the cross has a real link to The Good News that comes after the greeting", async () => {
+    const html = await readExport("index.html");
+    const styles = await loadBuiltStyles();
+    const labels = html.match(/<nav class="hill-labels" aria-label="Around the site">([\s\S]*?)<\/nav>/);
+
+    assert.ok(labels, "hill labels are missing");
+    assert.match(labels[1], /<a[^>]*class="hill-label"[^>]*href="\/gospel"[^>]*>The Good News<\/a>/);
+    assert.ok(html.indexOf('class="greeting"') < html.indexOf('class="hill-labels"'));
+    assertDeclaration(styles, ".hill-labels", "display", "none");
+});

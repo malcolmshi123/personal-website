@@ -1,5 +1,6 @@
 import {
     BufferGeometry,
+    CircleGeometry,
     Color,
     Float32BufferAttribute,
     Group,
@@ -9,19 +10,16 @@ import {
     PointsMaterial,
     Shape,
     ShapeGeometry,
-    SphereGeometry,
     type Camera,
 } from "three";
-import type { HillLayout } from "./hill";
 import { day, dusk, moonColor, night, starColor, sunColor } from "./palette";
-import { moonRise, sunRise } from "./sunset";
-
-export const sunRadius = 0.85;
+import { moonDrop, sunDrop } from "./sunset";
+import { sunRadius, type SunPlace } from "./view";
 
 export type Sky = {
     group: Group;
     color: Color;
-    update(layout: HillLayout, camera: Camera, nightAmount: number, growth: number): void;
+    update(place: SunPlace, camera: Camera, nightAmount: number, growth: number): void;
     dispose(): void;
 };
 
@@ -56,7 +54,7 @@ function createStars(): BufferGeometry {
 }
 
 export function createSky(): Sky {
-    const sun = new Mesh(new SphereGeometry(sunRadius, 40, 30), new MeshBasicMaterial({ color: sunColor }));
+    const sun = new Mesh(new CircleGeometry(sunRadius, 96), new MeshBasicMaterial({ color: sunColor }));
     const moon = new Mesh(createCrescent(0.7), new MeshBasicMaterial({ color: moonColor }));
     const stars = new Points(createStars(), new PointsMaterial({ color: starColor, size: 0.07, transparent: true }));
     const group = new Group().add(sun, moon, stars);
@@ -65,16 +63,17 @@ export function createSky(): Sky {
     return {
         group,
         color,
-        update(layout, camera, nightAmount, growth) {
-            const [x, y, z] = layout.sun;
-            const scale = layout.sunScale * growth;
+        update(place, camera, nightAmount, growth) {
+            const [x, y, z] = place.position;
+            const scale = place.scale * growth;
 
-            sun.position.set(x, y + sunRise(nightAmount), z);
-            moon.position.set(x, y + moonRise(nightAmount), z);
+            sun.position.set(x, y - place.travel * sunDrop(nightAmount), z);
+            moon.position.set(x, y - place.travel * moonDrop(nightAmount), z);
             sun.scale.setScalar(scale);
             moon.scale.setScalar(scale);
             sun.visible = nightAmount < 1;
             moon.visible = nightAmount > 0.5;
+            sun.quaternion.copy(camera.quaternion);
             moon.quaternion.copy(camera.quaternion);
             stars.material.opacity = 0.9 * Math.max(0, nightAmount * 2 - 1);
             stars.visible = stars.material.opacity > 0;

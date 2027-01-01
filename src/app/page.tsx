@@ -9,7 +9,6 @@ export default function Home() {
     return (
         <div className="home">
             <IntroEnd />
-            <HillCanvas />
             <section className="home-hero" aria-labelledby="greeting">
                 <div className="home-hero-text">
                     <div className="greeting-row">
@@ -37,6 +36,7 @@ export default function Home() {
                 </div>
                 <PhotoStack />
             </section>
+            <HillCanvas />
             <section className="home-ground full-bleed" aria-labelledby="around-the-site">
                 <HillWave />
                 <div className="home-ground-band">

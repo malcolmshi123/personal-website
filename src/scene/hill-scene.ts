@@ -15,17 +15,23 @@ import {
 import type { Theme } from "@/lib/theme";
 import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
 import { easeOut, moveToward } from "./motion";
+import { createObjects, type ObjectSpot } from "./objects";
 import { day, night } from "./palette";
-import { createSky, sunRadius } from "./sky";
+import { createSky } from "./sky";
 import { lightAt } from "./sunset";
 import { createTrees } from "./trees";
+import { aimCamera, placeSun, sunRadius, type PageEdges } from "./view";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
+export type SceneSpots = { sky: SkySpot; objects: ObjectSpot[] };
+
+export type HoverTarget = "sky" | number;
+
 export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
-    setSkyHover(hovered: boolean): void;
-    resize(width: number, height: number): SkySpot;
+    setHover(target: HoverTarget, hovered: boolean): void;
+    resize(width: number, height: number, edges: PageEdges): SceneSpots;
     dispose(): void;
 };
 
@@ -108,15 +114,21 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
     const ground = new Mesh(createGround(layout), grass.material);
     ground.receiveShadow = true;
     let trees = createTrees(layout);
-    scene.add(skyLight, sunLight, sky.group, ground, trees.group);
+    const objects = createObjects();
+    objects.place(layout);
+    scene.add(skyLight, sunLight, sky.group, ground, trees.group, objects.group);
 
+    let sun = layout.sun;
     let nightTarget = theme === "dark" ? 1 : 0;
     let nightAmount = nightTarget;
     let frame = 0;
     let lastFrameTime = 0;
     let fadeDuration = 0;
-    let hoverTarget = 0;
-    let hoverAmount = 0;
+    const hovers = new Map<HoverTarget, { amount: number; target: number }>();
+
+    function growthOf(target: HoverTarget): number {
+        return 1 + hoverGrowth * easeOut(hovers.get(target)?.amount ?? 0);
+    }
 
     function updateLight() {
         const amount = MathUtils.smoothstep(nightAmount, 0, 1);
@@ -136,7 +148,7 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
         grass.uniforms.shadowShade.value = MathUtils.lerp(dayLight.shadowShade, nightLight.shadowShade, amount) * light.strength;
 
-        sky.update(layout, camera, amount, 1 + hoverGrowth * easeOut(hoverAmount));
+        sky.update(sun, camera, amount, growthOf("sky"));
         renderer.setClearColor(sky.color);
     }
 
@@ -149,10 +161,18 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
         const elapsed = time - lastFrameTime;
         lastFrameTime = time;
         nightAmount = moveToward(nightAmount, nightTarget, elapsed, fadeDuration);
-        hoverAmount = moveToward(hoverAmount, hoverTarget, elapsed, hoverMs);
-        render();
+        let settled = nightAmount === nightTarget;
 
-        const settled = nightAmount === nightTarget && hoverAmount === hoverTarget;
+        for (const [target, hover] of hovers) {
+            hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
+            settled &&= hover.amount === hover.target;
+
+            if (target !== "sky") {
+                objects.setGrowth(target, growthOf(target));
+            }
+        }
+
+        render();
         frame = settled ? 0 : requestAnimationFrame(animate);
     }
 
@@ -164,8 +184,8 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
     }
 
     function findSkySpot(width: number, height: number): SkySpot {
-        const center = new Vector3(...layout.sun);
-        const top = new Vector3(0, sunRadius * layout.sunScale, 0).applyQuaternion(camera.quaternion).add(center);
+        const center = new Vector3(...sun.position);
+        const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(camera.quaternion).add(center);
         center.project(camera);
         top.project(camera);
         return {
@@ -181,11 +201,11 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
             fadeDuration = fadeMs;
             startAnimating();
         },
-        setSkyHover(hovered) {
-            hoverTarget = hovered ? 1 : 0;
+        setHover(target, hovered) {
+            hovers.set(target, { amount: hovers.get(target)?.amount ?? 0, target: hovered ? 1 : 0 });
             startAnimating();
         },
-        resize(width, height) {
+        resize(width, height, edges) {
             const nextLayout = layoutFor(width, height);
 
             if (nextLayout !== layout) {
@@ -196,23 +216,22 @@ export function createHillScene(canvas: HTMLCanvasElement, theme: Theme, onFail:
                 trees.dispose();
                 trees = createTrees(layout);
                 scene.add(trees.group);
+                objects.place(layout);
             }
 
-            const view = layout.cameraFor(width / height);
-            camera.aspect = width / height;
-            camera.position.set(...view.position);
-            camera.lookAt(...view.target);
-            camera.updateProjectionMatrix();
+            aimCamera(camera, layout, width, height, edges);
+            sun = placeSun(camera, layout, width, height);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(width, height, false);
             render();
-            return findSkySpot(width, height);
+            return { sky: findSkySpot(width, height), objects: objects.findSpots(camera, width, height) };
         },
         dispose() {
             cancelAnimationFrame(frame);
             ground.geometry.dispose();
             grass.material.dispose();
             trees.dispose();
+            objects.dispose();
             sky.dispose();
             renderer.dispose();
         },
