@@ -141,6 +141,7 @@ export default function PhotoStack() {
                             alt={card.slot === 0 ? card.photo.caption : ""}
                             width={card.photo.width}
                             height={card.photo.height}
+                            loading="lazy"
                             draggable={false}
                         />
                     </span>
