@@ -107,15 +107,17 @@ export default function HillCanvas() {
         }
 
         const fitScene = (moveMs = 0) => {
-            const { clientWidth: width, clientHeight: height } = canvas;
+            const { clientWidth: width, clientHeight: canvasHeight } = canvas;
 
-            if (!sceneRef.current || width === 0 || height === 0) {
+            if (!sceneRef.current || width === 0 || canvasHeight === 0) {
                 return;
             }
 
+            const height = Number.parseFloat(getComputedStyle(canvas).minHeight) || canvasHeight;
+
             const edges = findPageEdges(height);
             const page = findOpenPage(lastPathname.current, width, height, edges.header);
-            const { sky, objects, photos: photoSpots } = sceneRef.current.show(width, height, edges, page, moveMs);
+            const { sky, objects, photos: photoSpots } = sceneRef.current.show({ width, height, canvasHeight }, edges, page, moveMs);
             skyButtonRef.current?.style.setProperty("left", `${sky.x}px`);
             skyButtonRef.current?.style.setProperty("top", `${sky.y}px`);
             skyButtonRef.current?.style.setProperty("width", `${sky.radius * 2}px`);

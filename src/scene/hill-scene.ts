@@ -40,12 +40,14 @@ export type HillSceneOptions = {
 
 export type OpenPage = { index: number; hillWindow: HillWindow };
 
+export type ScreenSize = { width: number; height: number; canvasHeight: number };
+
 export type HillScene = {
     photos: GalleryPhoto[];
     setTheme(theme: Theme, fadeMs: number): void;
     setHover(target: HoverTarget, hovered: boolean): void;
     setHidden(hidden: boolean): void;
-    show(width: number, height: number, edges: PageEdges, page: OpenPage | null, moveMs: number): SceneSpots;
+    show(size: ScreenSize, edges: PageEdges, page: OpenPage | null, moveMs: number): SceneSpots;
     findPhotoSpot(index: number): PhotoSpot | null;
     setPhotoTaken(index: number, taken: boolean): void;
     dispose(): void;
@@ -310,7 +312,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             nightAmount = nightTarget;
             moveAmount = 1;
         },
-        show(width, height, edges, page, moveMs) {
+        show({ width, height, canvasHeight }, edges, page, moveMs) {
             const nextLayout = layoutFor(width, height);
 
             if (nextLayout !== layout) {
@@ -355,7 +357,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             }
 
             toPose = nextPose;
-            screen = { width, height };
+            screen = { width, height: canvasHeight };
             render(moveAmount === 1);
             startAnimating();
             return {

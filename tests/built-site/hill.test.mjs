@@ -16,6 +16,14 @@ test("the tabs fold into a menu while the hill is on, and it opens without movin
     assert.match(styles.value(`${hillOn} .site-navigation`, "background"), /var\(--sky\) 80%/);
 });
 
+test("the hill keeps its size when a phone's address bar slides away", async () => {
+    const styles = await loadBuiltStyles();
+    const canvas = ":root[data-scene=\"on\"] .hill-canvas";
+
+    assertDeclaration(styles, canvas, "height", "100lvh");
+    assertDeclaration(styles, canvas, "min-height", "100svh");
+});
+
 test("the homepage ships its links and an empty canvas, and the 3D hill only shows once the boot script turns it on", async () => {
     const html = await readExport("index.html");
     const styles = await loadBuiltStyles();
