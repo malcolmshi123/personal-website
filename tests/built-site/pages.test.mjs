@@ -663,6 +663,16 @@ test("the header tabs in the order it reads, and buttons and the phone menu give
     assertDeclaration(styles, ".theme-toggle-sun", "fill", "var(--sun)");
 });
 
+test("the tabs fold into a menu while the hill is on, and it opens without moving the page", async () => {
+    const styles = await loadBuiltStyles();
+    const hillOn = ":root[data-scene=\"on\"]";
+
+    assertDeclaration(styles, ".menu-toggle", "display", "none");
+    assertDeclaration(styles, `${hillOn} .menu-toggle`, "display", "inline-flex");
+    assertDeclaration(styles, `${hillOn} .site-navigation`, "position", "absolute");
+    assertDeclaration(styles, `${hillOn} .site-navigation[data-open=false]`, "display", "none");
+});
+
 test("links and the deck's hint carry their own color so they fade with the theme instead of jumping", async () => {
     const styles = await loadBuiltStyles();
     assertDeclaration(styles, ".prose .project-name-link", "color", "var(--heading)");

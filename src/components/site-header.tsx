@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import { siteNavigation } from "@/content/site";
 
@@ -19,10 +19,31 @@ function withoutTrailingSlash(path: string): string {
 function HeaderNavigation({ pathname }: { pathname: string }) {
     const [isOpen, setIsOpen] = useState(false);
     const menuButton = useRef<HTMLButtonElement>(null);
+    const header = useRef<HTMLElement>(null);
     const currentPath = withoutTrailingSlash(pathname);
+
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        function closeFromOutside(event: Event) {
+            if (event.target instanceof Node && !header.current?.contains(event.target)) {
+                setIsOpen(false);
+            }
+        }
+
+        document.addEventListener("click", closeFromOutside);
+        document.addEventListener("keyup", closeFromOutside);
+        return () => {
+            document.removeEventListener("click", closeFromOutside);
+            document.removeEventListener("keyup", closeFromOutside);
+        };
+    }, [isOpen]);
 
     return (
         <header
+            ref={header}
             className="site-header"
             onKeyDown={(event) => {
                 if (event.key === "Escape" && isOpen) {
