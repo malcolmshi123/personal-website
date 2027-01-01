@@ -43,3 +43,12 @@ test("a scene beside the text is centered in what's left and never reaches the t
     assert.ok(framed(frame, scene.left, 0).x >= room.left);
     assert.ok(framed(frame, scene.right, 0).x <= room.right);
 });
+
+test("a lopsided scene slides over instead of running out of its room", () => {
+    const scene = { left: 150, right: 720, top: 48, bottom: 354 };
+    const room = { left: 318, right: 667, top: 76, bottom: 300 };
+    const frame = fitFrame(scene, room, 667);
+
+    assert.ok(framed(frame, scene.left, 0).x >= room.left - 0.001);
+    assert.ok(framed(frame, scene.right, 0).x <= room.right + 0.001);
+});

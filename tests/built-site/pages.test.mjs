@@ -1018,6 +1018,7 @@ test("each object on the hill has a real link, in the order of the navigation, a
         ["/projects", "Projects"],
         ["/blog", "Blog"],
         ["/photos", "Gallery"],
+        ["/contact", "Contact"],
     ]);
     assert.ok(html.indexOf('class="greeting"') < html.indexOf('class="hill-labels"'));
     assertDeclaration(styles, ".hill-labels", "display", "none");

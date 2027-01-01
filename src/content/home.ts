@@ -1,5 +1,4 @@
 import { projectsIntroduction } from "@/content/projects";
-import { siteNavigation } from "@/content/site";
 import { work } from "@/content/work";
 
 type HomeLink = {
@@ -12,8 +11,6 @@ type FeaturedLink = HomeLink & {
     action: string;
     actionContext?: string;
 };
-
-export const hillPages = siteNavigation.slice(0, 5);
 
 export const featuredLinks: FeaturedLink[] = [
     {

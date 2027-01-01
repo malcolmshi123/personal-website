@@ -10,7 +10,7 @@ export const sunRadius = 0.85;
 const sunDistance = -12.5;
 const crossHeight = 2.2;
 export const labelGap = 0.02;
-const labelHeight = 46;
+const labelHeight = 50;
 const halfLabelWidth = 60;
 const gap = 14;
 

@@ -1,12 +1,14 @@
 import {
     CircleGeometry,
     CylinderGeometry,
+    ExtrudeGeometry,
     Group,
     LatheGeometry,
     Mesh,
     MeshBasicMaterial,
     MeshLambertMaterial,
     PlaneGeometry,
+    Shape,
     SplineCurve,
     TorusGeometry,
     Vector2,
@@ -15,7 +17,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { brickColor, coverColor, cutWoodColor, darkColor, glowColor, keyColor, paperColor, woodColor } from "./palette";
-import { createSlab } from "./shapes";
+import { createSlab, thicken } from "./shapes";
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -189,8 +191,54 @@ function createBench(): Group {
     return bench;
 }
 
+function createMailboxOutline(halfWidth: number, sideHeight: number, bottom = 0): Shape {
+    const outline = new Shape();
+    outline.moveTo(-halfWidth, bottom);
+    outline.lineTo(halfWidth, bottom);
+    outline.lineTo(halfWidth, sideHeight);
+    outline.absarc(0, sideHeight, halfWidth, 0, Math.PI, false);
+    outline.closePath();
+    return outline;
+}
+
+function createMailbox(): Group {
+    const length = 0.62;
+    const front = length / 2;
+    const body = thicken((inset) => createMailboxOutline(0.21 - inset, 0.17, inset), length, 0.03);
+    const opening = new ExtrudeGeometry(createMailboxOutline(0.18, 0.16), { depth: 0.01, bevelEnabled: false, curveSegments: 24 });
+    const doorPanel = thicken((inset) => createMailboxOutline(0.2 - inset, 0.165, inset), 0.03, 0.012);
+
+    const door = new Group().add(shape(doorPanel, brickColor));
+    door.position.set(0, 0.005, front);
+    door.rotation.x = 1.9;
+
+    const letter = new Group().add(
+        slab([0.27, 0.17, 0.012], paperColor, [0, 0, 0], 0.02),
+        block([0.05, 0.05, 0.004], brickColor, [0.085, 0.045, 0.008], 0.002),
+    );
+    letter.position.set(0.01, 0.13, front + 0.06);
+    letter.rotation.set(-0.25, 0, 0.12);
+
+    const box = new Group().add(
+        shape(body, brickColor),
+        shape(opening.translate(0, 0.012, front), darkColor),
+        door,
+        letter,
+        block([0.025, 0.28, 0.035], glowColor, [0.23, 0.28, 0.05], 0.012),
+        block([0.025, 0.1, 0.15], glowColor, [0.23, 0.38, 0.1], 0.012),
+    );
+    box.position.y = 0.8;
+    box.rotation.y = -0.5;
+
+    return new Group().add(
+        block([0.12, 0.8, 0.12], woodColor, [0, 0.4, 0]),
+        block([0.3, 0.05, 0.3], woodColor, [0, 0.785, 0], 0.024),
+        box,
+    );
+}
+
 export const galleryIndex = 4;
 
 export function createModels(galleryCards: Group): Group[] {
-    return [createCross(), createWorkspace(), createToolbox(), createBench(), galleryCards];
+    return [createCross(), createWorkspace(), createToolbox(), createBench(), galleryCards, createMailbox()];
 }

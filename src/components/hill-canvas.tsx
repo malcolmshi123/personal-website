@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type PointerEvent } from "react";
-import { hillPages } from "@/content/home";
 import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
+import { siteNavigation } from "@/content/site";
 import { createDealer } from "@/lib/photo-layout";
 import { tinyScreenQuery } from "@/lib/boot-script";
 import { switchTheme } from "@/lib/switch-theme";
@@ -155,7 +155,7 @@ export default function HillCanvas() {
                 onPointerLeave={(event) => hover(event, "sky", false)}
             />
             <nav className="hill-labels" aria-label="Around the site">
-                {hillPages.map((page, index) => (
+                {siteNavigation.map((page, index) => (
                     <Link
                         key={page.href}
                         ref={(link) => {
