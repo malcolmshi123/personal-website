@@ -1086,6 +1086,16 @@ test("the sheet is one 80% layer with blur", async () => {
     assert.match(styles.value(sheet, "background"), /var\(--sky\) 80%/);
 });
 
+test("pages draw a hidden copy of the portrait's look early, so closing them doesn't freeze", async () => {
+    const styles = await loadBuiltStyles();
+    const early = ":root[data-scene=\"on\"]:not(:has(.home))::after";
+
+    for (const property of ["border-radius", "box-shadow"]) {
+        assert.equal(styles.value(early, property), styles.value(".greeting-portrait", property), property);
+    }
+    assertDeclaration(styles, early, "z-index", "-3");
+});
+
 test("the Gallery's sheet covers the whole screen at 90%", async () => {
     const styles = await loadBuiltStyles();
     const { fullSheetPath } = await import("../../src/lib/sheet.ts");

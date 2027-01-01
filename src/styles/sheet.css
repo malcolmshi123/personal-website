@@ -134,6 +134,20 @@
     }
 }
 
+:root[data-scene="on"]:not(:has(.home))::after {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -3;
+    width: 50px;
+    height: 70px;
+    border-radius: 6% / 4.3%;
+    background: url("/photos/portrait-160.webp") center / cover;
+    box-shadow: 0 0 0 1px var(--card-edge), 0 10px 22px -10px rgb(27 23 18 / 0.45);
+    content: "";
+    opacity: 0.01;
+}
+
 @media (orientation: portrait) and (max-width: 1024px) {
     :root[data-scene="on"] body {
         --sheet-top: 36svh;
