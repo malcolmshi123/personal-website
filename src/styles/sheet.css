@@ -100,8 +100,8 @@
     }
 }
 
-:root[data-sheet="opening"] body::before,
-:root[data-sheet="opening"] :is(.main-content, .site-footer) {
+:root[data-scene="on"][data-sheet="opening"] body::before,
+:root[data-scene="on"][data-sheet="opening"] :is(.main-content, .site-footer) {
     animation: sheet-in 420ms var(--ease-out);
 }
 
@@ -111,11 +111,11 @@
     }
 }
 
-:root[data-sheet^="closing"] body::before {
+:root[data-scene="on"][data-sheet^="closing"] body::before {
     animation: sheet-out 320ms var(--ease-out) forwards;
 }
 
-:root[data-sheet^="closing"] :is(.home-hero, .hill-labels) {
+:root[data-scene="on"][data-sheet^="closing"] :is(.home-hero, .hill-labels) {
     animation: home-return 400ms ease 450ms backwards;
 }
 
@@ -201,12 +201,12 @@
         }
     }
 
-    :root[data-sheet^="closing"] body::before {
+    :root[data-scene="on"][data-sheet^="closing"] body::before {
         animation-name: sheet-out-below;
     }
 
-    :root[data-sheet="opening"] body::before,
-    :root[data-sheet="opening"] :is(.main-content, .site-footer, .sheet-close) {
+    :root[data-scene="on"][data-sheet="opening"] body::before,
+    :root[data-scene="on"][data-sheet="opening"] :is(.main-content, .site-footer, .sheet-close) {
         animation: sheet-in-from-below 420ms var(--ease-out);
     }
 }

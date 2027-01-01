@@ -1119,11 +1119,18 @@ test("the Gallery's sheet covers the whole screen at 90%", async () => {
     }
 });
 
+test("pages only slide while the hill is on, since the flat site has no sheet", async () => {
+    const styles = await loadBuiltStyles();
+
+    assert.ok(declares(styles, (item) => item.selector.includes("data-sheet")));
+    assert.ok(!declares(styles, (item) => item.selector.includes("data-sheet") && !item.selector.includes("[data-scene=on]")));
+});
+
 test("the sheet's numbers match between the CSS and the scene", async () => {
     const styles = await loadBuiltStyles();
     const { bottomSheetQuery, bottomSheetTop, sheetOpeningMs } = await import("../../src/lib/sheet.ts");
     const body = ":root[data-scene=\"on\"] body";
 
     assertDeclaration(styles, body, "--sheet-top", `${bottomSheetTop * 100}svh`, `@media ${bottomSheetQuery}`);
-    assert.match(styles.value(":root[data-sheet=\"opening\"] body::before", "animation"), new RegExp(`\\b${sheetOpeningMs}ms`));
+    assert.match(styles.value(":root[data-scene=\"on\"][data-sheet=\"opening\"] body::before", "animation"), new RegExp(`\\b${sheetOpeningMs}ms`));
 });
