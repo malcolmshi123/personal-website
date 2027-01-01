@@ -552,6 +552,14 @@ test("no link on any page ends in a slash, apart from the home link and ESV vers
     }
 });
 
+test("the missing page uses the site's own colors", async () => {
+    const html = await readExport("404.html");
+
+    assert.match(html, /<h1>404<\/h1>/);
+    assert.match(html, /This page could not be found\./);
+    assert.ok(!html.includes("background:#fff"));
+});
+
 test("the sitemap lists the homepage and every page in the navigation", async () => {
     const xml = await readFile(new URL("../../out/sitemap.xml", import.meta.url), "utf8");
     const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
