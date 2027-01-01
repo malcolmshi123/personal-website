@@ -663,6 +663,14 @@ test("the header tabs in the order it reads, and buttons and the phone menu give
     assertDeclaration(styles, ".theme-toggle-sun", "fill", "var(--sun)");
 });
 
+test("the header stays at the top while a page scrolls, and never covers what has focus", async () => {
+    const styles = await loadBuiltStyles();
+
+    assertDeclaration(styles, ".site-header", "position", "sticky");
+    assertDeclaration(styles, ".site-header", "position", "static", "@media (max-height: 340px)");
+    assertDeclaration(styles, "html", "scroll-padding-top", "108px");
+});
+
 test("the tabs fold into a menu while the hill is on, and it opens without moving the page", async () => {
     const styles = await loadBuiltStyles();
     const hillOn = ":root[data-scene=\"on\"]";
@@ -996,7 +1004,7 @@ test("the clickable sun stays out of the keyboard and screen reader order, since
     assert.match(button, /aria-hidden="true"/);
     assertDeclaration(styles, ".sky-button", "display", "none");
     assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas[data-ready] + .sky-button", "z-index", "1");
-    assertDeclaration(styles, ":root[data-scene=\"on\"] body:has(.home) .site-header", "z-index", "2");
+    assertDeclaration(styles, ".site-header", "z-index", "5");
     assert.match(html.slice(0, html.indexOf("<main")), /<button class="theme-toggle"/);
 });
 

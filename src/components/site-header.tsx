@@ -6,8 +6,25 @@ import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import { siteNavigation } from "@/content/site";
 
+function markScrolled() {
+    const header = document.querySelector(".site-header")?.getBoundingClientRect();
+    const page = [...document.querySelectorAll(".sheet-close, .main-content")].map((part) => part.getBoundingClientRect());
+    const pageTop = Math.min(...page.filter((part) => part.height > 0).map((part) => part.top));
+    document.documentElement.toggleAttribute("data-scrolled", header !== undefined && pageTop < header.bottom - 1);
+}
+
 export default function SiteHeader() {
     const pathname = usePathname();
+
+    useEffect(() => {
+        markScrolled();
+        window.addEventListener("scroll", markScrolled, { passive: true });
+        window.addEventListener("resize", markScrolled);
+        return () => {
+            window.removeEventListener("scroll", markScrolled);
+            window.removeEventListener("resize", markScrolled);
+        };
+    }, [pathname]);
 
     return <HeaderNavigation key={pathname} pathname={pathname} />;
 }

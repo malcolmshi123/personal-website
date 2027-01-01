@@ -70,11 +70,6 @@
     outline-offset: 0;
 }
 
-:root[data-scene="on"] body:has(.home) .site-header {
-    position: relative;
-    z-index: 2;
-}
-
 :root[data-scene="on"] .home .photo-stack,
 :root[data-scene="on"] .home-ground,
 :root[data-scene="on"] .home-link {

@@ -19,11 +19,6 @@
     transition: inset 420ms var(--ease-out), background-color 420ms var(--ease-out);
 }
 
-:root[data-scene="on"] body:not(:has(.home)) .site-header {
-    position: relative;
-    z-index: 2;
-}
-
 :root[data-scene="on"] body:not(:has(.home)) :is(.main-content, .site-footer, .sheet-close) {
     --brick: color-mix(in srgb, var(--ground-link) 78%, var(--heading));
     --ink-soft: var(--ground-soft);
@@ -161,7 +156,7 @@
     }
 
     :root[data-scene="on"] body:not(:has(.home)) .site-header {
-        position: absolute;
+        position: fixed;
         top: 0;
         right: clamp(20px, 5vw, 72px);
         left: clamp(20px, 5vw, 72px);
@@ -227,7 +222,7 @@
 }
 
 :root[data-scene="on"] body:has(.photos-page) .site-header {
-    position: relative;
+    position: sticky;
     right: auto;
     left: auto;
 }

@@ -1,8 +1,25 @@
 .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: flex;
     align-items: center;
     gap: 12px 24px;
     padding-block: 28px;
+}
+
+.site-header::before {
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background: var(--sky);
+    content: "";
+}
+
+@media (max-height: 340px) {
+    .site-header {
+        position: static;
+    }
 }
 
 .wordmark {
@@ -139,7 +156,9 @@
     .site-navigation {
         order: 4;
         width: 100%;
+        max-height: calc(100svh - 80px);
         padding-top: 12px;
+        overflow-y: auto;
     }
 
     .site-navigation[data-open="false"] {
