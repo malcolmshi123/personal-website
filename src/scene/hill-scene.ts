@@ -25,7 +25,7 @@ import { applyPose, createCamera, mixPoses, poseForObject, type HillWindow, type
 import { createSky } from "./sky";
 import { lightAt } from "./sunset";
 import { createTrees } from "./trees";
-import { placeSun, poseForHill, sunRadius, type PageEdges } from "./view";
+import { placeSun, poseForHill, sunRadius, toScreen, type PageEdges } from "./view";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
@@ -196,7 +196,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
         grass.uniforms.shadowShade.value = MathUtils.lerp(dayLight.shadowShade, nightLight.shadowShade, amount) * light.strength;
 
-        sky.update(sun, camera, amount, 1 + hoverGrowth * easeOut(hovers.get("sky")?.amount ?? 0), sunOpacity);
+        const growth = 1 + hoverGrowth * easeOut(hovers.get("sky")?.amount ?? 0);
+        sky.update(sun, camera, amount, growth, sunOpacity);
         renderer.setClearColor(sky.color);
     }
 
@@ -271,13 +272,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     function findSkySpot(viewCamera: PerspectiveCamera, width: number, height: number): SkySpot {
         const center = new Vector3(...sun.position);
         const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(viewCamera.quaternion).add(center);
-        center.project(viewCamera);
-        top.project(viewCamera);
-        return {
-            x: (center.x + 1) / 2 * width,
-            y: (1 - center.y) / 2 * height,
-            radius: (top.y - center.y) / 2 * height,
-        };
+        const { x, y } = toScreen(viewCamera, center, width, height);
+        return { x, y, radius: y - toScreen(viewCamera, top, width, height).y };
     }
 
     return {

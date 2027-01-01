@@ -1,7 +1,7 @@
 import { Box3, Group, Mesh, Vector3, type Camera, type Object3D } from "three";
 import { hillHeight, type HillLayout } from "./hill";
 import { createModels } from "./models";
-import { labelGap } from "./view";
+import { labelGap, toScreen } from "./view";
 
 export type ObjectSpot = { x: number; y: number; width: number; height: number };
 
@@ -64,13 +64,12 @@ export function createObjects(galleryCards: Group): HillObjects {
         },
         findSpots(camera, width, height) {
             return items.map((item, index) => {
-                const base = item.position.clone().project(camera);
-                const corners = outlines[index].map((corner) => corner.clone().project(camera));
-                const xs = corners.map((corner) => (corner.x + 1) / 2 * width);
-                const ys = corners.map((corner) => (1 - corner.y) / 2 * height);
+                const corners = outlines[index].map((corner) => toScreen(camera, corner, width, height));
+                const xs = corners.map((corner) => corner.x);
+                const ys = corners.map((corner) => corner.y);
                 const top = Math.max(...ys) + labelGap * height;
                 return {
-                    x: (base.x + 1) / 2 * width,
+                    x: toScreen(camera, item.position, width, height).x,
                     y: top,
                     width: Math.max(...xs) - Math.min(...xs),
                     height: top - Math.min(...ys),

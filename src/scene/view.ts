@@ -1,4 +1,4 @@
-import { Vector3, type PerspectiveCamera } from "three";
+import { Vector3, type Camera, type PerspectiveCamera } from "three";
 import { fitFrame } from "./frame";
 import { groundFarEdge, hillHeight, type HillLayout, type Point3 } from "./hill";
 import { applyPose, createCamera, type HillWindow, type Pose } from "./pose";
@@ -15,7 +15,7 @@ const labelHeight = 50;
 const halfLabelWidth = 60;
 const gap = 14;
 
-function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, height: number) {
+export function toScreen(camera: Camera, point: Vector3, width: number, height: number) {
     const projected = point.clone().project(camera);
     return { x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height };
 }

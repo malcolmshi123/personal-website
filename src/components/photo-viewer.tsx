@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type Ref } from "react";
 import { photoSource, type GalleryPhoto } from "@/content/photos";
 import { fullSize, shrinkToCard, type GrowthFrame } from "@/lib/photo-growth";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { PhotoSpot } from "@/scene/gallery-cards";
 
 export type OpenedPhoto = { photo: GalleryPhoto; count: number };
@@ -14,10 +15,6 @@ export type PhotoCard = {
 
 const growMs = 360;
 const shrinkMs = 240;
-
-function canMove(): boolean {
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function move(frame: HTMLElement, from: GrowthFrame, to: GrowthFrame, duration: number): Animation {
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-out");
@@ -71,7 +68,7 @@ export default function PhotoViewer({ opened, card }: { opened: OpenedPhoto | nu
         viewer.current?.showModal();
         const spot = card?.findSpot();
 
-        if (card && spot && frame.current && canMove()) {
+        if (card && spot && frame.current && !prefersReducedMotion()) {
             openCard.current = card;
             card.setTaken(true);
             growth.current = move(frame.current, shrinkToCard(spot, frame.current.getBoundingClientRect()), fullSize, growMs);

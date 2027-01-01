@@ -7,6 +7,7 @@ import HillPhotos from "@/components/hill-photos";
 import type { GalleryPhoto } from "@/content/photos";
 import { siteNavigation } from "@/content/site";
 import { tinyScreenQuery } from "@/lib/boot-script";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { bottomSheetQuery, bottomSheetTop, cameraMoveMs, fullSheetPath, sheetOpeningMs } from "@/lib/sheet";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
@@ -61,10 +62,6 @@ function findOpenPage(pathname: string, width: number, height: number, top: numb
 
 const smallestPhotoButton = 24;
 const galleryIndex = siteNavigation.findIndex((page) => page.href === fullSheetPath);
-
-function prefersReducedMotion(): boolean {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export default function HillCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);

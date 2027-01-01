@@ -1,12 +1,13 @@
+import type { PhotoSpot } from "@/scene/gallery-cards";
+
 type Box = { left: number; top: number; width: number; height: number };
-type Card = { x: number; y: number; width: number; height: number; angle: number };
 
 export type GrowthFrame = { transform: string; clipPath: string };
 
 const frameCorner = 14;
 const cardCorner = 0.06;
 
-export function shrinkToCard(card: Card, frame: Box): GrowthFrame {
+export function shrinkToCard(card: PhotoSpot, frame: Box): GrowthFrame {
     const scale = Math.max(card.width / frame.width, card.height / frame.height);
     const right = card.x - (frame.left + frame.width / 2);
     const down = card.y - (frame.top + frame.height / 2);

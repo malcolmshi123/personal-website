@@ -17,6 +17,7 @@ import { photoSource, seenPhotos, shuffled, tastedPhotos, type GalleryPhoto } fr
 import { createDealer } from "@/lib/photo-layout";
 import { cutWoodColor, paperColor, woodColor } from "./palette";
 import { createSlab, roundedOutline } from "./shapes";
+import { toScreen } from "./view";
 
 export type PhotoSpot = { x: number; y: number; width: number; height: number; angle: number };
 
@@ -147,10 +148,8 @@ export function createGalleryCards(onLoad: () => void): GalleryCards {
         findSpot(index, camera, width, height) {
             const { photo } = cards[index];
             photo.updateWorldMatrix(true, false);
-            const [topLeft, topRight, bottomLeft, bottomRight] = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([right, up]) => {
-                const corner = photo.localToWorld(new Vector3(right * cardWidth / 2, up * cardHeight / 2, 0)).project(camera);
-                return { x: (corner.x + 1) / 2 * width, y: (1 - corner.y) / 2 * height };
-            });
+            const [topLeft, topRight, bottomLeft, bottomRight] = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([right, up]) =>
+                toScreen(camera, photo.localToWorld(new Vector3(right * cardWidth / 2, up * cardHeight / 2, 0)), width, height));
             return {
                 x: (topLeft.x + bottomRight.x) / 2,
                 y: (topLeft.y + bottomRight.y) / 2,
