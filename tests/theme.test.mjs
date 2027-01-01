@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { bootDocument, bootScript, tinyScreenQuery } from "../src/lib/boot-script.ts";
-import { darkFaviconHref, faviconHrefFor, nextTheme, readStoredTheme, resolveTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks } from "../src/lib/theme.ts";
+import { darkFaviconHref, faviconHrefFor, nextTheme, readStoredTheme, saveThemeChoice, shouldFollowSystem, syncFaviconLinks } from "../src/lib/theme.ts";
 
 function createStorage(entries = {}) {
     const values = new Map(Object.entries(entries));
@@ -32,19 +32,25 @@ function createWindow({ local = createStorage(), session = createStorage(), pref
     };
 }
 
-test("resolveTheme uses a stored light or dark choice", () => {
-    assert.equal(resolveTheme("dark", false), "dark");
-    assert.equal(resolveTheme("light", true), "light");
+function bootTheme(stored, prefersDark) {
+    const win = createWindow({ local: createStorage(stored === null ? {} : { theme: stored }), prefersDark });
+    bootDocument(win);
+    return win.document.documentElement.dataset.theme;
+}
+
+test("bootDocument uses a stored light or dark choice over the system theme", () => {
+    assert.equal(bootTheme("dark", false), "dark");
+    assert.equal(bootTheme("light", true), "light");
 });
 
-test("resolveTheme falls back to the system preference when nothing is stored", () => {
-    assert.equal(resolveTheme(null, true), "dark");
-    assert.equal(resolveTheme(null, false), "light");
+test("bootDocument falls back to the system theme when nothing is stored", () => {
+    assert.equal(bootTheme(null, true), "dark");
+    assert.equal(bootTheme(null, false), "light");
 });
 
-test("resolveTheme ignores invalid stored values", () => {
-    assert.equal(resolveTheme("system", true), "dark");
-    assert.equal(resolveTheme("garbage", false), "light");
+test("bootDocument ignores invalid stored themes", () => {
+    assert.equal(bootTheme("system", true), "dark");
+    assert.equal(bootTheme("garbage", false), "light");
 });
 
 test("nextTheme flips between light and dark", () => {

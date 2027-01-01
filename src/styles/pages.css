@@ -184,11 +184,6 @@ body:has(.fit-screen) .site-footer {
     margin-top: clamp(40px, 5vw, 56px);
 }
 
-.work-entry > a:last-child {
-    display: inline-block;
-    margin-bottom: 20px;
-}
-
 .entry-row-head {
     display: flex;
     flex-wrap: wrap;
