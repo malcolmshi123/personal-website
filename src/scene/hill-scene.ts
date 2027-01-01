@@ -15,7 +15,6 @@ import {
 import type { Theme } from "@/lib/theme";
 import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
 import { createGalleryCards } from "./gallery-cards";
-import { galleryIndex } from "./models";
 import { easeOut, moveToward } from "./motion";
 import { createObjects, type ObjectSpot } from "./objects";
 import { day, night } from "./palette";
@@ -144,7 +143,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     let toPose: Pose | null = null;
     let moveAmount = 1;
     let moveDuration = 0;
-    let isGalleryHovered = false;
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
 
@@ -195,7 +193,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         lastFrameTime = time;
         nightAmount = moveToward(nightAmount, nightTarget, elapsed, fadeDuration);
         moveAmount = moveToward(moveAmount, 1, elapsed, moveDuration);
-        let settled = galleryCards.advance(elapsed) && nightAmount === nightTarget && moveAmount === 1;
+        let settled = nightAmount === nightTarget && moveAmount === 1;
 
         for (const [target, hover] of hovers) {
             hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
@@ -215,10 +213,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             lastFrameTime = performance.now();
             frame = requestAnimationFrame(animate);
         }
-    }
-
-    function updateSlideshow() {
-        galleryCards.setPaused(isHidden || isPageOpen || isGalleryHovered);
     }
 
     function findSkySpot(viewCamera: PerspectiveCamera, width: number, height: number): SkySpot {
@@ -245,11 +239,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             startAnimating();
         },
         setHover(target, hovered) {
-            if (target === galleryIndex) {
-                isGalleryHovered = hovered;
-                updateSlideshow();
-            }
-
             hovers.set(target, { amount: hovers.get(target)?.amount ?? 0, target: hovered ? 1 : 0 });
             startAnimating();
         },
@@ -259,7 +248,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             }
 
             isHidden = hidden;
-            updateSlideshow();
 
             if (!hidden) {
                 startAnimating();
@@ -287,8 +275,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
 
             if (isPageOpen !== (page !== null)) {
                 isPageOpen = page !== null;
-                isGalleryHovered = false;
-                updateSlideshow();
                 hovers.forEach((hover) => {
                     hover.target = 0;
                 });

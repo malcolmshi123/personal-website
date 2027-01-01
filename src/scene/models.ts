@@ -237,8 +237,6 @@ function createMailbox(): Group {
     );
 }
 
-export const galleryIndex = 4;
-
 export function createModels(galleryCards: Group): Group[] {
     return [createCross(), createWorkspace(), createToolbox(), createBench(), galleryCards, createMailbox()];
 }
