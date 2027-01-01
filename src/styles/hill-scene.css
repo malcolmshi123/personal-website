@@ -21,7 +21,7 @@
     opacity: 1;
 }
 
-:root[data-scene="on"] .hill-canvas[data-ready] + .sky-button {
+:root[data-scene="on"] .hill-canvas[data-ready] ~ .sky-button {
     position: fixed;
     z-index: 1;
     display: block;

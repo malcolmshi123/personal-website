@@ -329,7 +329,7 @@ body:has(.fit-screen) .site-footer {
 .prose .project-downloads {
     position: relative;
     top: calc(5.5px - 0.377 * var(--project-title-size));
-    margin-left: 8px;
+    margin-left: 16px;
     color: var(--ink-soft);
     font-family: var(--font-body);
     font-size: 15px;

@@ -36,6 +36,7 @@ export type HoverTarget = "sky" | number | `photo ${number}`;
 export type HillSceneOptions = {
     theme: Theme;
     onFail: () => void;
+    onSkyColor: (color: string) => void;
 };
 
 export type OpenPage = { index: number; hillWindow: HillWindow };
@@ -113,7 +114,7 @@ function createGround(layout: HillLayout): PlaneGeometry {
     return geometry;
 }
 
-export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: HillSceneOptions): HillScene {
+export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail, onSkyColor }: HillSceneOptions): HillScene {
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.shadowMap.enabled = true;
@@ -146,6 +147,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     scene.add(skyLight, sunLight, sky.group, ground, trees.group, objects.group);
 
     let sun = placeSun(homeCamera, layout, canvas.clientWidth, canvas.clientHeight);
+    let shownSkyColor = "";
     let nightTarget = theme === "dark" ? 1 : 0;
     let nightAmount = nightTarget;
     let frame = 0;
@@ -200,6 +202,12 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         const growth = 1 + hoverGrowth * easeOut(hovers.get("sky")?.amount ?? 0);
         sky.update(sun, camera, amount, growth, sunOpacity);
         renderer.setClearColor(sky.color);
+        const skyColor = `#${sky.color.getHexString()}`;
+
+        if (skyColor !== shownSkyColor) {
+            shownSkyColor = skyColor;
+            onSkyColor(skyColor);
+        }
     }
 
     function currentPose(): Pose | null {

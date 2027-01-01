@@ -16,6 +16,27 @@ test("the tabs fold into a menu while the hill is on, and it opens without movin
     assert.match(styles.value(`${hillOn} .site-navigation`, "background"), /var\(--sky\) 80%/);
 });
 
+test("the small sun is beside the name on every page, the homepage included", async () => {
+    const styles = await loadBuiltStyles();
+
+    for (const page of pages) {
+        const html = await readExport(page);
+        assert.match(html, /<div class="site-brand"><a class="wordmark"[^>]*>Malcolm Shi\.<\/a><button class="theme-toggle"/, page);
+    }
+
+    const hiding = styles.declarations.filter((item) => item.selector.endsWith(".theme-toggle") && item.property === "display" && item.value === "none");
+    assert.deepEqual(hiding.map((item) => item.selector), [":root:not([data-theme]) .theme-toggle"]);
+});
+
+test("the patches of sky behind the header follow the hill's sky, and start in line with the name", async () => {
+    const styles = await loadBuiltStyles();
+    const patch = ":root[data-scene=\"on\"] body:not(:has(.home,.photos-page)) .site-brand::before";
+
+    assertDeclaration(styles, patch, "background-color", "var(--hill-sky,var(--sky))");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.home)) .menu-toggle", "background", "var(--hill-sky,var(--sky))");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.photos-page)) .site-brand::before", "inset", "-4px -12px -4px 0");
+});
+
 test("the hill keeps its size when a phone's address bar slides away", async () => {
     const styles = await loadBuiltStyles();
     const canvas = ":root[data-scene=\"on\"] .hill-canvas";
@@ -51,6 +72,19 @@ test("the 3D homepage gives the sunset more time, except under reduced motion", 
 
     assert.equal(fades.length, 1);
     assert.match(fades[0].within, /prefers-reduced-motion:\s*no-preference/);
+});
+
+test("the big sun is a real button for keyboards and screen readers, after the hill's links", async () => {
+    const html = await readExport("index.html");
+    const styles = await loadBuiltStyles();
+    const button = html.match(/<button[^>]*class="sky-button"[^>]*>/)[0];
+
+    assert.match(button, /aria-label="Switch theme"/);
+    assert.doesNotMatch(button, /tabindex|aria-hidden/i);
+    assert.ok(html.indexOf('class="sky-button"') > html.lastIndexOf('class="hill-label"'));
+    assertDeclaration(styles, ".sky-button", "display", "none");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas[data-ready]~.sky-button", "z-index", "1");
+    assertDeclaration(styles, ".site-header", "z-index", "5");
 });
 
 test("each object on the hill has a real link, in the order of the navigation, after the greeting", async () => {
@@ -161,17 +195,4 @@ test("the sheet's numbers match between the CSS and the scene", async () => {
 
     assertDeclaration(styles, body, "--sheet-top", `${bottomSheetTop * 100}svh`, `@media ${bottomSheetQuery}`);
     assert.match(styles.value(":root[data-scene=\"on\"][data-sheet=\"opening\"] body::before", "animation"), new RegExp(`\\b${sheetOpeningMs}ms`));
-});
-
-test("the clickable sun stays out of the keyboard and screen reader order, since the header has the same switch", async () => {
-    const html = await readExport("index.html");
-    const styles = await loadBuiltStyles();
-    const button = html.match(/<button[^>]*class="sky-button"[^>]*>/)[0];
-
-    assert.match(button, /tabindex="-1"/i);
-    assert.match(button, /aria-hidden="true"/);
-    assertDeclaration(styles, ".sky-button", "display", "none");
-    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas[data-ready] + .sky-button", "z-index", "1");
-    assertDeclaration(styles, ".site-header", "z-index", "5");
-    assert.match(html.slice(0, html.indexOf("<main")), /<button class="theme-toggle"/);
 });

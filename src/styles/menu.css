@@ -83,33 +83,61 @@
 }
 
 :root[data-scene="on"] body:not(:has(.home)) .menu-toggle {
-    background: var(--sky);
+    background: var(--hill-sky, var(--sky));
+    animation: sky-patch-in 400ms ease 350ms backwards;
 }
 
-:root[data-scene="on"] body:not(:has(.home, .photos-page)) .wordmark {
+:root[data-scene="on"] .site-brand {
+    position: relative;
     isolation: isolate;
 }
 
-:root[data-scene="on"] body:not(:has(.home, .photos-page)) .wordmark::before {
+:root[data-scene="on"] body:not(:has(.photos-page)) .site-brand::before {
     position: absolute;
-    inset: -4px -12px;
+    inset: -4px -12px -4px 0;
     z-index: -1;
     border-radius: 10px;
-    background: var(--sky);
     content: "";
+    transition: background-color 200ms var(--ease-out);
+}
+
+:root[data-scene="on"] body:not(:has(.home, .photos-page)) .site-brand::before {
+    background-color: var(--hill-sky, var(--sky));
+    animation: sky-patch-in 400ms ease 350ms backwards;
+}
+
+:root[data-scene="on"][data-sheet^="closing"] .menu-toggle,
+:root[data-scene="on"][data-sheet="closing"] .site-brand::before {
+    animation: sky-patch-out 200ms ease;
+}
+
+@keyframes sky-patch-in {
+    from {
+        background-color: transparent;
+    }
+}
+
+@keyframes sky-patch-out {
+    from {
+        background-color: var(--hill-sky, var(--sky));
+    }
+}
+
+:root[data-scene="on"] {
+    --scrollbar-shift: clamp(0px, (100vw - 1280px) / 2, var(--scrollbar, 0px) / 2);
+}
+
+:root[data-scene="on"] .site-header,
+:root[data-scene="on"] body:has(.photos-page) :is(.main-content, .sheet-close, .site-footer-inner) {
+    translate: var(--scrollbar-shift);
 }
 
 @media (orientation: portrait) and (max-width: 1024px) {
-    :root[data-scene="on"] body:not(:has(.home, .photos-page)) .theme-toggle {
-        border-radius: 10px;
-        background: var(--sky);
-    }
-
     :root[data-scene="on"] .site-header::before {
         left: calc(50% - 50vw);
     }
 
-    :root[data-scene="on"][data-scrolled] body:not(:has(.home)) :is(.wordmark::before, .theme-toggle) {
-        background: none;
+    :root[data-scene="on"][data-scrolled] body:not(:has(.home)) .site-brand::before {
+        background-color: transparent;
     }
 }

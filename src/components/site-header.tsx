@@ -13,8 +13,19 @@ function markScrolled() {
     document.documentElement.toggleAttribute("data-scrolled", header !== undefined && pageTop < header.bottom - 1);
 }
 
+function measureScrollbar() {
+    const { style, clientWidth } = document.documentElement;
+    style.setProperty("--scrollbar", `${window.innerWidth - clientWidth}px`);
+}
+
 export default function SiteHeader() {
     const pathname = usePathname();
+
+    useEffect(() => {
+        const observer = new ResizeObserver(measureScrollbar);
+        observer.observe(document.documentElement);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         markScrolled();
@@ -69,9 +80,12 @@ function HeaderNavigation({ pathname }: { pathname: string }) {
                 }
             }}
         >
-            <Link className="wordmark" href="/" aria-label="Malcolm Shi, home">
-                Malcolm Shi.
-            </Link>
+            <div className="site-brand">
+                <Link className="wordmark" href="/" aria-label="Malcolm Shi, home">
+                    Malcolm Shi.
+                </Link>
+                <ThemeToggle />
+            </div>
             <button
                 ref={menuButton}
                 className="menu-toggle"
@@ -108,7 +122,6 @@ function HeaderNavigation({ pathname }: { pathname: string }) {
                     })}
                 </ul>
             </nav>
-            <ThemeToggle />
         </header>
     );
 }

@@ -53,7 +53,7 @@ test("nav, theme toggle, and touch hovers follow the motion polish rules", async
 
 test("the header tabs in the order it reads, and buttons and the phone menu give motion feedback", async () => {
     const header = (await readExport("index.html")).match(/<header class="site-header"[\s\S]*?<\/header>/)[0];
-    const positions = ['class="wordmark"', 'class="menu-toggle"', 'class="site-navigation"', 'class="theme-toggle'].map((marker) => header.indexOf(marker));
+    const positions = ['class="wordmark"', 'class="theme-toggle', 'class="menu-toggle"', 'class="site-navigation"'].map((marker) => header.indexOf(marker));
     assert.ok(positions.every((position) => position >= 0), positions.join());
     assert.deepEqual([...positions].sort((a, b) => a - b), positions);
 

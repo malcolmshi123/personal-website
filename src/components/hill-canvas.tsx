@@ -156,6 +156,7 @@ export default function HillCanvas() {
         function showList() {
             stop();
             delete root.dataset.scene;
+            root.style.removeProperty("--hill-sky");
         }
 
         async function start(target: HTMLCanvasElement) {
@@ -166,7 +167,11 @@ export default function HillCanvas() {
                     return;
                 }
 
-                sceneRef.current = createHillScene(target, { theme: currentTheme(), onFail: showList });
+                sceneRef.current = createHillScene(target, {
+                    theme: currentTheme(),
+                    onFail: showList,
+                    onSkyColor: (color) => root.style.setProperty("--hill-sky", color),
+                });
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
                 target.dataset.ready = "true";
                 setPhotos(sceneRef.current.photos);
@@ -251,17 +256,6 @@ export default function HillCanvas() {
             <canvas ref={canvasRef} className="hill-canvas" aria-hidden="true" />
             {isHome && (
                 <>
-                    <button
-                        ref={skyButtonRef}
-                        className="sky-button"
-                        type="button"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        onClick={switchTheme}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onPointerEnter={(event) => hover(event, "sky", true)}
-                        onPointerLeave={(event) => hover(event, "sky", false)}
-                    />
                     <nav className="hill-labels" aria-label="Around the site">
                         {siteNavigation.map((page, index) => (
                             <Link
@@ -286,6 +280,16 @@ export default function HillCanvas() {
                         buttonRefs={photoRefs}
                         onHover={(event, index, hovered) => event.pointerType === "mouse" && growPhoto(index, hovered)}
                         onGrow={growPhoto}
+                    />
+                    <button
+                        ref={skyButtonRef}
+                        className="sky-button"
+                        type="button"
+                        aria-label="Switch theme"
+                        onClick={switchTheme}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onPointerEnter={(event) => hover(event, "sky", true)}
+                        onPointerLeave={(event) => hover(event, "sky", false)}
                     />
                 </>
             )}
