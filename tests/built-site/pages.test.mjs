@@ -1067,6 +1067,17 @@ test("every page except the homepage has a link back to the hill, hidden unless 
     assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.home)) .sheet-close", "display", "block");
 });
 
+test("every page starts downloading the 3D code right away, except on tiny screens", async () => {
+    for (const page of pages) {
+        const links = (await readExport(page)).match(/<link rel="preload" as="script"[^>]*media="not [^>]*>/g);
+
+        assert.equal(links?.length, 1, page);
+        assert.match(links[0], /fetchpriority="low"/, page);
+        const chunk = links[0].match(/href="\/([^"]+)"/)[1];
+        assert.match(await readExport(chunk), /THREE\.WebGLRenderer/, page);
+    }
+});
+
 test("the sheet is one 80% layer with blur", async () => {
     const styles = await loadBuiltStyles();
     const sheet = ":root[data-scene=\"on\"] body:not(:has(.home))::before";

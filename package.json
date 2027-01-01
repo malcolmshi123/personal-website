@@ -9,7 +9,7 @@
         "prebuild": "npm run data:fetch",
         "pretypecheck": "npm run data:fetch",
         "dev": "next dev",
-        "build": "next build && node scripts/fix-export-paths.mjs",
+        "build": "next build && node scripts/fix-export-paths.mjs && node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/preload-scene.mjs",
         "test:export": "node --test tests/fix-export-paths.test.mjs",
         "typecheck": "next typegen && tsc --noEmit",
         "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
