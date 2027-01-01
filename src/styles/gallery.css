@@ -187,6 +187,27 @@
     }
 }
 
+.photo-viewer[data-grows] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+.photo-viewer-bar {
+    transition: opacity 220ms var(--ease-out);
+}
+
+.photo-viewer[data-shrinking]::backdrop,
+.photo-viewer[data-shrinking] .photo-viewer-bar {
+    opacity: 0;
+}
+
+@starting-style {
+    .photo-viewer[data-grows][open] .photo-viewer-bar {
+        opacity: 0;
+    }
+}
+
 .photo-viewer-frame {
     display: block;
     width: min(92vw, 1100px, calc((92svh - 60px) * var(--photo-ratio)));

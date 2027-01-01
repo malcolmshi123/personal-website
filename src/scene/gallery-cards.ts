@@ -9,16 +9,23 @@ import {
     TextureLoader,
     TubeGeometry,
     Vector3,
+    type Camera,
     type Texture,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
+import { photoSource, seenPhotos, shuffled, tastedPhotos, type GalleryPhoto } from "@/content/photos";
 import { createDealer } from "@/lib/photo-layout";
 import { cutWoodColor, paperColor, woodColor } from "./palette";
 import { createSlab, roundedOutline } from "./shapes";
 
+export type PhotoSpot = { x: number; y: number; width: number; height: number; angle: number };
+
 export type GalleryCards = {
     group: Group;
+    photos: GalleryPhoto[];
+    setLift(index: number, amount: number): void;
+    setTaken(index: number, taken: boolean): void;
+    findSpot(index: number, camera: Camera, width: number, height: number): PhotoSpot;
     dispose(): void;
 };
 
@@ -32,6 +39,7 @@ const postHeight = 1.3;
 const halfLine = 0.95;
 const line = new QuadraticBezierCurve3(new Vector3(-halfLine, 1.21, 0.02), new Vector3(0, 0.95, 0.02), new Vector3(halfLine, 1.21, 0.02));
 const hangingCards = [{ x: -0.58, tilt: 0.08, size: 0.72 }, { x: 0, tilt: 0.02, size: 0.82 }, { x: 0.58, tilt: -0.07, size: 0.72 }];
+const lift = { growth: 0.18, forward: 0.12 };
 
 function cropToCard(texture: Texture, width: number, height: number) {
     const shape = width / height;
@@ -96,12 +104,13 @@ export function createGalleryCards(onLoad: () => void): GalleryCards {
         const hanging = new Group().add(group, peg);
         hanging.position.copy(line.getPoint((x + halfLine) / (halfLine * 2)));
         hanging.rotation.z = tilt;
-        return { group: hanging, photo };
+        return { hanging, card: group, photo, tilt };
     });
+    const photos = cards.map(() => deal(0).photo);
     let disposed = false;
 
-    for (const { photo } of cards) {
-        loader.load(photoSource(deal(0).photo, 320), (texture) => {
+    for (const [index, { photo }] of cards.entries()) {
+        loader.load(photoSource(photos[index], 320), (texture) => {
             if (disposed) {
                 texture.dispose();
                 return;
@@ -116,7 +125,32 @@ export function createGalleryCards(onLoad: () => void): GalleryCards {
     }
 
     return {
-        group: new Group().add(createClothesline(), ...cards.map((card) => card.group)),
+        group: new Group().add(createClothesline(), ...cards.map((card) => card.hanging)),
+        photos,
+        setLift(index, amount) {
+            const { hanging, tilt } = cards[index];
+            hanging.rotation.z = tilt * (1 - amount);
+            hanging.scale.setScalar(1 + lift.growth * amount);
+            hanging.position.z = line.v0.z + lift.forward * amount;
+        },
+        setTaken(index, taken) {
+            cards[index].card.visible = !taken;
+        },
+        findSpot(index, camera, width, height) {
+            const { photo } = cards[index];
+            photo.updateWorldMatrix(true, false);
+            const [topLeft, topRight, bottomLeft, bottomRight] = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([right, up]) => {
+                const corner = photo.localToWorld(new Vector3(right * cardWidth / 2, up * cardHeight / 2, 0)).project(camera);
+                return { x: (corner.x + 1) / 2 * width, y: (1 - corner.y) / 2 * height };
+            });
+            return {
+                x: (topLeft.x + bottomRight.x) / 2,
+                y: (topLeft.y + bottomRight.y) / 2,
+                width: Math.hypot(topRight.x - topLeft.x, topRight.y - topLeft.y),
+                height: Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y),
+                angle: Math.atan2(topRight.y - topLeft.y, topRight.x - topLeft.x),
+            };
+        },
         dispose() {
             disposed = true;
             cards.forEach(({ photo }) => photo.material.map?.dispose());

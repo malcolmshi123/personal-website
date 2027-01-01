@@ -115,7 +115,7 @@
     animation: sheet-out 320ms var(--ease-out) forwards;
 }
 
-:root[data-scene="on"][data-sheet^="closing"] :is(.home-hero, .hill-labels) {
+:root[data-scene="on"][data-sheet^="closing"] :is(.home-hero, .hill-labels, .hill-photos) {
     animation: home-return 400ms ease 450ms backwards;
 }
 

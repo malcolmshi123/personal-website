@@ -1,6 +1,7 @@
 .hill-canvas,
 .sky-button,
-.hill-labels {
+.hill-labels,
+.hill-photos {
     display: none;
 }
 
@@ -34,7 +35,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-:root[data-scene="on"] .hill-canvas[data-ready] ~ .hill-labels {
+:root[data-scene="on"] .hill-canvas[data-ready] ~ :is(.hill-labels, .hill-photos) {
     display: block;
 }
 
@@ -59,6 +60,23 @@
     height: calc(var(--object-height) + 100%);
     content: "";
     transform: translateX(-50%);
+}
+
+.hill-photo {
+    position: fixed;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    border-radius: 6% / 4.3%;
+    background: none;
+    cursor: zoom-in;
+    translate: -50% -50%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hill-photo:focus-visible {
+    outline-color: var(--ground-link);
+    outline-offset: 6px;
 }
 
 .hill-label:hover {

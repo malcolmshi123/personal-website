@@ -12,9 +12,10 @@ import {
     Vector3,
     WebGLRenderer,
 } from "three";
+import type { GalleryPhoto } from "@/content/photos";
 import type { Theme } from "@/lib/theme";
 import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
-import { createGalleryCards } from "./gallery-cards";
+import { createGalleryCards, type PhotoSpot } from "./gallery-cards";
 import { watchGraphicsLoss } from "./graphics-loss";
 import { easeOut, moveToward } from "./motion";
 import { createObjects, type ObjectSpot } from "./objects";
@@ -27,9 +28,9 @@ import { placeSun, poseForHill, sunRadius, type PageEdges } from "./view";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
-export type SceneSpots = { sky: SkySpot; objects: ObjectSpot[] };
+export type SceneSpots = { sky: SkySpot; objects: ObjectSpot[]; photos: PhotoSpot[] };
 
-export type HoverTarget = "sky" | number;
+export type HoverTarget = "sky" | number | `photo ${number}`;
 
 export type HillSceneOptions = {
     theme: Theme;
@@ -39,10 +40,13 @@ export type HillSceneOptions = {
 export type OpenPage = { index: number; hillWindow: HillWindow };
 
 export type HillScene = {
+    photos: GalleryPhoto[];
     setTheme(theme: Theme, fadeMs: number): void;
     setHover(target: HoverTarget, hovered: boolean): void;
     setHidden(hidden: boolean): void;
     show(width: number, height: number, edges: PageEdges, page: OpenPage | null, moveMs: number): SceneSpots;
+    findPhotoSpot(index: number): PhotoSpot | null;
+    setPhotoTaken(index: number, taken: boolean): void;
     dispose(): void;
 };
 
@@ -204,8 +208,10 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
             settled &&= hover.amount === hover.target;
 
-            if (target !== "sky") {
+            if (typeof target === "number") {
                 objects.setGrowth(target, growthOf(target));
+            } else if (target !== "sky") {
+                galleryCards.setLift(Number(target.slice("photo ".length)), easeOut(hover.amount));
             }
         }
 
@@ -235,6 +241,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     }
 
     return {
+        photos: galleryCards.photos,
         setTheme(nextTheme, fadeMs) {
             nightTarget = nextTheme === "dark" ? 1 : 0;
             fadeDuration = fadeMs;
@@ -315,7 +322,18 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             renderer.setSize(width, height, false);
             render();
             startAnimating();
-            return { sky: findSkySpot(homeCamera, width, height), objects: objects.findSpots(homeCamera, width, height) };
+            return {
+                sky: findSkySpot(homeCamera, width, height),
+                objects: objects.findSpots(homeCamera, width, height),
+                photos: galleryCards.photos.map((_photo, index) => galleryCards.findSpot(index, homeCamera, width, height)),
+            };
+        },
+        findPhotoSpot(index) {
+            return isHidden ? null : galleryCards.findSpot(index, camera, screen.width, screen.height);
+        },
+        setPhotoTaken(index, taken) {
+            galleryCards.setTaken(index, taken);
+            render();
         },
         dispose() {
             cancelAnimationFrame(frame);

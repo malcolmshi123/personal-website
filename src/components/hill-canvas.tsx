@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import HillPhotos from "@/components/hill-photos";
+import type { GalleryPhoto } from "@/content/photos";
 import { siteNavigation } from "@/content/site";
 import { tinyScreenQuery } from "@/lib/boot-script";
 import { bottomSheetQuery, bottomSheetTop, cameraMoveMs, fullSheetPath, sheetOpeningMs } from "@/lib/sheet";
@@ -44,6 +46,8 @@ function findOpenPage(pathname: string, width: number, height: number, top: numb
     };
 }
 
+const smallestPhotoButton = 24;
+
 function prefersReducedMotion(): boolean {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -52,6 +56,8 @@ export default function HillCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const skyButtonRef = useRef<HTMLButtonElement>(null);
     const labelRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+    const photoRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
     const sceneRef = useRef<HillScene | null>(null);
     const sizeObserverRef = useRef<ResizeObserver | null>(null);
     const fitSceneRef = useRef<((moveMs?: number) => void) | null>(null);
@@ -98,7 +104,7 @@ export default function HillCanvas() {
 
             const edges = findPageEdges(height);
             const page = findOpenPage(lastPathname.current, width, height, edges.header);
-            const { sky, objects } = sceneRef.current.show(width, height, edges, page, moveMs);
+            const { sky, objects, photos: photoSpots } = sceneRef.current.show(width, height, edges, page, moveMs);
             skyButtonRef.current?.style.setProperty("left", `${sky.x}px`);
             skyButtonRef.current?.style.setProperty("top", `${sky.y}px`);
             skyButtonRef.current?.style.setProperty("width", `${sky.radius * 2}px`);
@@ -109,6 +115,17 @@ export default function HillCanvas() {
                 label?.style.setProperty("top", `${spot.y}px`);
                 label?.style.setProperty("--object-width", `${spot.width}px`);
                 label?.style.setProperty("--object-height", `${spot.height}px`);
+            });
+
+            const areTooSmall = photoSpots.some((spot) => spot.width < smallestPhotoButton);
+            photoSpots.forEach((spot, index) => {
+                const button = photoRefs.current[index];
+                button?.toggleAttribute("hidden", areTooSmall);
+                button?.style.setProperty("left", `${spot.x}px`);
+                button?.style.setProperty("top", `${spot.y}px`);
+                button?.style.setProperty("width", `${spot.width}px`);
+                button?.style.setProperty("height", `${spot.height}px`);
+                button?.style.setProperty("rotate", `${spot.angle}rad`);
             });
         };
 
@@ -139,6 +156,7 @@ export default function HillCanvas() {
                 sceneRef.current = createHillScene(target, { theme: currentTheme(), onFail: showList });
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
                 target.dataset.ready = "true";
+                setPhotos(sceneRef.current.photos);
 
                 sceneRef.current.setHidden(target.clientWidth === 0);
                 fitScene();
@@ -155,6 +173,8 @@ export default function HillCanvas() {
 
         return stop;
     }, []);
+
+    useLayoutEffect(() => fitSceneRef.current?.(), [photos]);
 
     useLayoutEffect(() => {
         const previous = lastPathname.current;
@@ -242,6 +262,13 @@ export default function HillCanvas() {
                             </Link>
                         ))}
                     </nav>
+                    <HillPhotos
+                        photos={photos}
+                        sceneRef={sceneRef}
+                        buttonRefs={photoRefs}
+                        onHover={(event, index, hovered) => hover(event, `photo ${index}`, hovered)}
+                        onGrow={(index, grown) => grow(`photo ${index}`, grown)}
+                    />
                 </>
             )}
         </>

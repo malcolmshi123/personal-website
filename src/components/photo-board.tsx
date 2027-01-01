@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import PhotoViewer, { type OpenedPhoto } from "@/components/photo-viewer";
 import { photoSource, photoSourceSet, shuffled, type GalleryPhoto } from "@/content/photos";
 import { columnsForWidth, placeInColumns } from "@/lib/photo-layout";
 
@@ -17,38 +18,6 @@ function trimToShortestColumn(board: HTMLDivElement, hasMore: boolean) {
     for (const pin of board.querySelectorAll<HTMLButtonElement>(".photo-pin")) {
         pin.inert = pin.offsetTop >= cut - 1;
     }
-}
-
-function ViewerPhoto({ photo }: { photo: GalleryPhoto }) {
-    const [loaded, setLoaded] = useState(false);
-    const image = useRef<HTMLImageElement>(null);
-
-    useLayoutEffect(() => {
-        if (image.current?.complete) {
-            setLoaded(true);
-        }
-    }, []);
-
-    return (
-        <span
-            className="photo-viewer-frame"
-            style={{
-                backgroundColor: photo.color,
-                backgroundImage: `url(${photoSource(photo, 640)})`,
-                ["--photo-ratio" as string]: `${photo.width / photo.height}`,
-            }}
-        >
-            <img
-                ref={image}
-                src={photoSource(photo, 1280)}
-                alt={photo.caption}
-                width={photo.width}
-                height={photo.height}
-                data-loaded={loaded || undefined}
-                onLoad={() => setLoaded(true)}
-            />
-        </span>
-    );
 }
 
 type PhotoPinProps = {
@@ -90,8 +59,7 @@ export default function PhotoBoard({ photos }: { photos: GalleryPhoto[] }) {
     const [order, setOrder] = useState<GalleryPhoto[] | null>(null);
     const [columnCount, setColumnCount] = useState(4);
     const [shown, setShown] = useState(0);
-    const [opened, setOpened] = useState<{ photo: GalleryPhoto; count: number } | null>(null);
-    const viewer = useRef<HTMLDialogElement>(null);
+    const [opened, setOpened] = useState<OpenedPhoto | null>(null);
     const board = useRef<HTMLDivElement>(null);
     const firstNewPin = useRef<HTMLButtonElement>(null);
     const previouslyShown = useRef(0);
@@ -109,12 +77,6 @@ export default function PhotoBoard({ photos }: { photos: GalleryPhoto[] }) {
         window.addEventListener("resize", followWidth);
         return () => window.removeEventListener("resize", followWidth);
     }, [photos]);
-
-    useEffect(() => {
-        if (opened && !viewer.current?.open) {
-            viewer.current?.showModal();
-        }
-    }, [opened]);
 
     useEffect(() => {
         firstNewPin.current?.focus({ preventScroll: true });
@@ -177,24 +139,7 @@ export default function PhotoBoard({ photos }: { photos: GalleryPhoto[] }) {
                     ))}
                 </div>
             </noscript>
-            <dialog
-                ref={viewer}
-                className="photo-viewer"
-                aria-label={opened?.photo.caption ?? "Photo"}
-                onClick={(event) => {
-                    if (event.target === viewer.current) {
-                        viewer.current?.close();
-                    }
-                }}
-            >
-                {opened && <ViewerPhoto key={opened.photo.id} photo={opened.photo} />}
-                <div className="photo-viewer-bar">
-                    <p>{opened?.photo.caption}</p>
-                    <button type="button" onClick={() => viewer.current?.close()}>
-                        Close
-                    </button>
-                </div>
-            </dialog>
+            <PhotoViewer opened={opened} />
         </>
     );
 }

@@ -1096,6 +1096,15 @@ test("every page starts downloading the 3D code right away, except on tiny scree
     }
 });
 
+test("enlarged photos have a blurred background, and grow from the clothesline without fading in as well", async () => {
+    const styles = await loadBuiltStyles();
+
+    assert.match(styles.value(".photo-viewer::backdrop", "background"), /var\(--sky,\s?#e9dcc5\) 80%/);
+    assertDeclaration(styles, ".photo-viewer[data-grows]", "transition", "none");
+    assertDeclaration(styles, ".hill-photo", "cursor", "zoom-in");
+    assert.ok((await readExport("index.html")).includes('<section class="hill-photos" aria-label="Photos on the clothesline">'));
+});
+
 test("the sheet is one 80% layer with blur", async () => {
     const styles = await loadBuiltStyles();
     const sheet = ":root[data-scene=\"on\"] body:not(:has(.home))::before";
