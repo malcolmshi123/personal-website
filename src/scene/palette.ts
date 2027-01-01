@@ -14,4 +14,6 @@ export const cutWoodColor = new Color("#c49a6c");
 export const darkColor = new Color("#33241a");
 export const keyColor = new Color("#5e4838");
 export const glowColor = new Color("#e3b562");
+export const paperColor = new Color("#fbf4e8");
+export const coverColor = new Color("#4d5e34");
 export const leafColor = new Color("#6f8250");

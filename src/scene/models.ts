@@ -14,7 +14,7 @@ import {
     type Color,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { brickColor, cutWoodColor, darkColor, glowColor, keyColor, woodColor } from "./palette";
+import { brickColor, coverColor, cutWoodColor, darkColor, glowColor, keyColor, paperColor, woodColor } from "./palette";
 import { createSlab } from "./shapes";
 
 type Triple = readonly [x: number, y: number, z: number];
@@ -136,4 +136,57 @@ function createToolbox(): Group {
     return toolbox;
 }
 
-export const models = [createCross, createWorkspace, createToolbox];
+function createNotebook(): Group {
+    const notebook = new Group().add(slab([0.5, 0.32, 0.014], coverColor, [0, 0, 0], 0.03).rotateX(-Math.PI / 2));
+
+    for (const side of [-1, 1]) {
+        const page = new Group().add(slab([0.225, 0.28, 0.016], paperColor, [0, 0, 0], 0.02).rotateX(-Math.PI / 2));
+        const lines = [-0.08, -0.03, 0.02, 0.07].map((z) => block([0.15, 0.004, 0.012], keyColor, [0, 0.009, z], 0.001));
+        page.add(...lines);
+        page.position.set(side * 0.117, 0.022, 0);
+        page.rotation.z = side * -0.1;
+        notebook.add(page);
+    }
+
+    const pen = shape(new CylinderGeometry(0.012, 0.012, 0.26, 8).rotateX(Math.PI / 2), brickColor, [0.13, 0.05, 0.02]);
+    pen.rotation.y = -0.5;
+    return notebook.add(pen);
+}
+
+function createBench(): Group {
+    const seatHeight = 0.4;
+    const bench = new Group();
+
+    for (const z of [-0.14, 0, 0.14]) {
+        bench.add(block([1.36, 0.05, 0.12], woodColor, [0, seatHeight, z], 0.024));
+    }
+
+    const back = new Group().add(
+        slab([1.36, 0.12, 0.045], woodColor, [0, 0.17, 0], 0.045),
+        slab([1.36, 0.12, 0.045], woodColor, [0, 0.33, 0], 0.045),
+    );
+    back.position.set(0, seatHeight, -0.21);
+    back.rotation.x = -0.16;
+    bench.add(back);
+
+    for (const x of [-0.56, 0.56]) {
+        const support = block([0.06, 0.46, 0.05], darkColor, [x, seatHeight + 0.17, -0.27], 0.024);
+        support.rotation.x = -0.16;
+        bench.add(
+            block([0.07, seatHeight, 0.07], darkColor, [x, seatHeight / 2, 0.15], 0.03),
+            block([0.07, seatHeight, 0.07], darkColor, [x, seatHeight / 2, -0.17], 0.03),
+            block([0.07, 0.05, 0.38], darkColor, [x, seatHeight - 0.05, 0], 0.024),
+            support,
+        );
+    }
+
+    const notebook = createNotebook();
+    notebook.position.set(0.2, seatHeight + 0.15, -0.06);
+    notebook.rotation.x = 0.8;
+    bench.add(notebook);
+
+    bench.rotation.y = 0.24;
+    return bench;
+}
+
+export const models = [createCross, createWorkspace, createToolbox, createBench];

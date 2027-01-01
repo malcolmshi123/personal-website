@@ -150,6 +150,10 @@
         max-width: 15em;
     }
 
+    .hill-label {
+        font-size: 14px;
+    }
+
     :root[data-scene="on"] .home-description a {
         color: var(--ink);
     }

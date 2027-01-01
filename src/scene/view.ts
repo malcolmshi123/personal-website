@@ -10,7 +10,7 @@ export const sunRadius = 0.85;
 const sunDistance = -12.5;
 const crossHeight = 2.2;
 export const labelGap = 0.02;
-const labelHeight = 40;
+const labelHeight = 46;
 const halfLabelWidth = 60;
 const gap = 14;
 
@@ -42,7 +42,7 @@ export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: 
         bottom: Math.max(...labels.map((label) => label.y)) + labelGap * height + labelHeight,
     };
     const room = {
-        left: layout.textSide === "left" ? edges.textRight : 0,
+        left: layout.textSide === "left" ? edges.textRight + gap : 0,
         right: width,
         top: (layout.textSide === "above" ? edges.textBottom : edges.header) + gap,
         bottom: edges.footer,
