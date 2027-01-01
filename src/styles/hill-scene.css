@@ -107,6 +107,10 @@
     line-height: 1.5;
 }
 
+:root[data-scene="on"] {
+    --portrait-shadow-side: -12px;
+}
+
 @media (min-width: 761px) and (min-height: 601px) and (orientation: landscape) {
     :root[data-scene="on"] .home-description {
         max-width: min(26em, calc(50vw - clamp(20px, 5vw, 72px) - 48px));

@@ -49,7 +49,7 @@ body:has(.home) .main-content,
     overflow: hidden;
     border-radius: 6% / 4.3%;
     background: var(--placeholder);
-    box-shadow: 0 0 0 1px var(--card-edge), 0 10px 22px -10px rgb(27 23 18 / 0.45);
+    box-shadow: 0 0 0 1px var(--card-edge), var(--portrait-shadow-side, 0px) 10px 22px -10px rgb(27 23 18 / 0.45);
     transition: background-color var(--theme-fade);
 }
 
@@ -237,7 +237,7 @@ body:has(.home-ground) .site-footer .hill-wave {
 
 @media (hover: hover) and (pointer: fine) {
     .greeting-portrait:hover {
-        box-shadow: 0 0 0 1px var(--card-edge), 0 16px 26px -12px rgb(27 23 18 / 0.5);
+        box-shadow: 0 0 0 1px var(--card-edge), var(--portrait-shadow-side, 0px) 16px 26px -12px rgb(27 23 18 / 0.5);
         transform: translateY(-4px);
     }
 }

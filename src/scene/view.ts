@@ -5,7 +5,7 @@ import { applyPose, createCamera, type HillWindow, type Pose } from "./pose";
 
 export type PageEdges = { header: number; textBottom: number; textRight: number; footer: number };
 
-export type SunPlace = { position: Point3; scale: number; travel: number };
+export type SunPlace = { position: Point3; scale: number; travel: number; light: { x: number; z: number } };
 
 export const sunRadius = 0.85;
 const sunDistance = -12.5;
@@ -56,11 +56,16 @@ export function poseForHill(layout: HillLayout, width: number, height: number, e
     };
 }
 
+function lightToward(position: Vector3, camera: PerspectiveCamera, layout: HillLayout): { x: number; z: number } {
+    const toward = position.clone().sub(camera.position).setY(0).setLength(layout.light.distance);
+    return { x: toward.x, z: toward.z };
+}
+
 export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number): SunPlace {
     const spot = layout.sunSpot?.(width);
 
     if (!spot) {
-        return layout.sun;
+        return { ...layout.sun, light: lightToward(new Vector3(...layout.sun.position), camera, layout) };
     }
 
     const direction = new Vector3(spot.x / width * 2 - 1, 1 - spot.y / height * 2, 0.5).unproject(camera).sub(camera.position);
@@ -73,5 +78,6 @@ export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: n
         position: [position.x, position.y, position.z],
         scale: spot.radius / pixelsPerUnit / sunRadius,
         travel: drop * 1.35,
+        light: lightToward(position, camera, layout),
     };
 }

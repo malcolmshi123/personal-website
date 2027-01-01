@@ -145,7 +145,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     objects.place(layout);
     scene.add(skyLight, sunLight, sky.group, ground, trees.group, objects.group);
 
-    let sun = layout.sun;
+    let sun = placeSun(homeCamera, layout, canvas.clientWidth, canvas.clientHeight);
     let nightTarget = theme === "dark" ? 1 : 0;
     let nightAmount = nightTarget;
     let frame = 0;
@@ -182,11 +182,10 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
 
     function updateLight(sunOpacity: number) {
         const amount = MathUtils.smoothstep(nightAmount, 0, 1);
-        const [x, y, z] = layout.light;
-        const light = lightAt(amount, y);
-        const sunStrength = (light.source === "sun" ? dayLight : nightLight).sunStrength * light.strength;
+        const light = lightAt(amount, layout.light.height);
+        const sunStrength = (light.source === "sun" ? dayLight : nightLight).sunStrength * layout.light.strength * light.strength;
 
-        sunLight.position.set(x, Math.max(0.5, light.height), z).setLength(lightDistance);
+        sunLight.position.set(sun.light.x, Math.max(0.5, light.height), sun.light.z).setLength(lightDistance);
         const sunHeight = sunLight.position.y / lightDistance;
 
         grass.material.color.lerpColors(day.grass, night.grass, amount);
@@ -336,7 +335,9 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
 
             const homePose = poseForHill(layout, width, height, edges);
             applyPose(homeCamera, homePose, width, height);
-            sun = placeSun(homeCamera, layout, width, height);
+            const nextSun = placeSun(homeCamera, layout, width, height);
+            renderer.shadowMap.needsUpdate ||= nextSun.light.x !== sun.light.x;
+            sun = nextSun;
 
             let nextPose = homePose;
             if (page) {

@@ -129,7 +129,7 @@
     height: 70px;
     border-radius: 6% / 4.3%;
     background: url("/photos/portrait-160.webp") center / cover;
-    box-shadow: 0 0 0 1px var(--card-edge), 0 10px 22px -10px rgb(27 23 18 / 0.45);
+    box-shadow: 0 0 0 1px var(--card-edge), var(--portrait-shadow-side, 0px) 10px 22px -10px rgb(27 23 18 / 0.45);
     content: "";
     opacity: 0.01;
 }

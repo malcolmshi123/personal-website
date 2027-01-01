@@ -5,7 +5,7 @@ type Tree = readonly [x: number, z: number, size: number];
 export type HillLayout = {
     sites: readonly Site[];
     trees: readonly Tree[];
-    light: Point3;
+    light: { height: number; distance: number; strength: number };
     sun: { position: Point3; scale: number; travel: number };
     sunSpot?(width: number): { x: number; y: number; radius: number };
     textSide?: "above" | "left";
@@ -19,7 +19,7 @@ const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [6.3, -2
 const wideLayout: HillLayout = {
     sites: [[0, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.7], [3.7, 1.7]],
     trees: sideTrees,
-    light: [3.76, 3.21, -5.73],
+    light: { height: 4.7, distance: 6.85, strength: 0.75 },
     sun: { position: [5.29, 2.97, -12.5], scale: 1.27, travel: 7.5 },
     cameraFor(aspect) {
         const distance = Math.max(1, 1.5 / aspect);
@@ -32,7 +32,7 @@ const portraitRightEdge = 231;
 const phoneLayout: HillLayout = {
     sites: [[0, -2.2], [-1.9, -0.2], [1.85, 0], [-1.65, 3.1], [0.05, 2.2], [1.65, 3.1]],
     trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
-    light: [2.09, 4.9, -6.83],
+    light: { height: 4.9, distance: 7.14, strength: 1 },
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
     sunSpot(width) {
         const roomStart = portraitRightEdge;
