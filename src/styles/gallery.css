@@ -169,18 +169,21 @@
 }
 
 .photo-viewer::backdrop {
-    background: rgb(27 23 18 / 0);
-    transition: background-color 150ms var(--ease-out), overlay 150ms var(--ease-out) allow-discrete, display 150ms var(--ease-out) allow-discrete;
+    background: color-mix(in srgb, var(--sky, #e9dcc5) 80%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out), overlay 150ms var(--ease-out) allow-discrete, display 150ms var(--ease-out) allow-discrete;
 }
 
 .photo-viewer[open]::backdrop {
-    background: rgb(27 23 18 / 0.86);
+    opacity: 1;
     transition-duration: 220ms;
 }
 
 @starting-style {
     .photo-viewer[open]::backdrop {
-        background: rgb(27 23 18 / 0);
+        opacity: 0;
     }
 }
 
@@ -220,7 +223,7 @@
 
 .photo-viewer-bar p {
     margin: 0;
-    color: #e9dcc5;
+    color: var(--heading);
     font-family: var(--font-heading);
     font-size: 18px;
     font-style: italic;
@@ -230,17 +233,17 @@
     flex-shrink: 0;
     min-height: 44px;
     padding: 8px 14px;
-    border: 1px solid rgb(233 220 197 / 0.4);
+    border: 1px solid var(--rule);
     border-radius: 10px;
-    background: transparent;
-    color: #e9dcc5;
+    background: var(--sky);
+    color: var(--ink);
     font: inherit;
     font-size: 15px;
     cursor: pointer;
 }
 
 .photo-viewer-bar button:hover {
-    border-color: #e9dcc5;
+    border-color: var(--ink-soft);
 }
 
 @media (max-width: 760px) {

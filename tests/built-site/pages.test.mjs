@@ -934,7 +934,9 @@ test("the themed project screenshots crossfade, the photo viewer fades both ways
 
     assertDeclaration(styles, ".photo-viewer", "transition", /(^|,)overlay 150ms [^,]*allow-discrete/);
     assertDeclaration(styles, ".photo-viewer[open]", "opacity", "0", "@starting-style");
-    assert.ok(declares(styles, (item) => item.selector === ".photo-viewer[open]::backdrop" && item.within === "" && item.property.startsWith("background")));
+    assertDeclaration(styles, ".photo-viewer::backdrop", "opacity", "0");
+    assertDeclaration(styles, ".photo-viewer[open]::backdrop", "opacity", "1");
+    assertDeclaration(styles, ".photo-viewer::backdrop", "backdrop-filter", "blur(14px)");
     assert.ok(!styles.hasKeyframes("viewer-in"));
 
     assertDeclaration(styles, ".contact-status-message", "animation", /^status-in /);
