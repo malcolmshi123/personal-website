@@ -39,7 +39,7 @@ const postHeight = 1.3;
 const halfLine = 0.95;
 const line = new QuadraticBezierCurve3(new Vector3(-halfLine, 1.21, 0.02), new Vector3(0, 0.95, 0.02), new Vector3(halfLine, 1.21, 0.02));
 const hangingCards = [{ x: -0.58, tilt: 0.08, size: 0.72 }, { x: 0, tilt: 0.02, size: 0.82 }, { x: 0.58, tilt: -0.07, size: 0.72 }];
-const lift = { growth: 0.18, forward: 0.12 };
+const lift = { growth: 0.1, forward: 0.12 };
 
 function cropToCard(texture: Texture, width: number, height: number) {
     const shape = width / height;

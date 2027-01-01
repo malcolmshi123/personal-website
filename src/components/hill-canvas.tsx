@@ -47,6 +47,7 @@ function findOpenPage(pathname: string, width: number, height: number, top: numb
 }
 
 const smallestPhotoButton = 24;
+const galleryIndex = siteNavigation.findIndex((page) => page.href === fullSheetPath);
 
 function prefersReducedMotion(): boolean {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -222,6 +223,11 @@ export default function HillCanvas() {
         }
     }
 
+    function growPhoto(index: number, hovered: boolean) {
+        grow(galleryIndex, hovered);
+        grow(`photo ${index}`, hovered);
+    }
+
     function hover(event: PointerEvent, target: HoverTarget, hovered: boolean) {
         if (event.pointerType === "mouse") {
             grow(target, hovered);
@@ -266,8 +272,8 @@ export default function HillCanvas() {
                         photos={photos}
                         sceneRef={sceneRef}
                         buttonRefs={photoRefs}
-                        onHover={(event, index, hovered) => hover(event, `photo ${index}`, hovered)}
-                        onGrow={(index, grown) => grow(`photo ${index}`, grown)}
+                        onHover={(event, index, hovered) => event.pointerType === "mouse" && growPhoto(index, hovered)}
+                        onGrow={growPhoto}
                     />
                 </>
             )}
