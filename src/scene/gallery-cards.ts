@@ -1,8 +1,20 @@
-import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, ShapeGeometry, TextureLoader, type Texture } from "three";
+import {
+    Color,
+    Group,
+    Mesh,
+    MeshBasicMaterial,
+    MeshLambertMaterial,
+    QuadraticBezierCurve3,
+    ShapeGeometry,
+    TextureLoader,
+    TubeGeometry,
+    Vector3,
+    type Texture,
+} from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
 import { createDealer } from "@/lib/photo-layout";
-import { paperColor, woodColor } from "./palette";
+import { cutWoodColor, paperColor, woodColor } from "./palette";
 import { createSlab, roundedOutline } from "./shapes";
 
 export type GalleryCards = {
@@ -15,7 +27,11 @@ const photoShape = 5 / 7;
 const cardWidth = cardHeight * photoShape;
 const cardCorner = cardWidth * 0.06;
 const backing = 0.02;
-const places = [[0, 0, 0], [0.46, 0, -0.07], [-0.46, 0, -0.07]] as const;
+
+const postHeight = 1.3;
+const halfLine = 0.95;
+const line = new QuadraticBezierCurve3(new Vector3(-halfLine, 1.21, 0.02), new Vector3(0, 0.95, 0.02), new Vector3(halfLine, 1.21, 0.02));
+const hangingCards = [{ x: -0.58, tilt: 0.08, size: 0.72 }, { x: 0, tilt: 0.02, size: 0.82 }, { x: 0.58, tilt: -0.07, size: 0.72 }];
 
 function cropToCard(texture: Texture, width: number, height: number) {
     const shape = width / height;
@@ -25,8 +41,7 @@ function cropToCard(texture: Texture, width: number, height: number) {
     texture.offset.set((1 - across) / 2, (1 - down) / 2);
 }
 
-const frontTint = new Color(0.94, 0.94, 0.94);
-const backTint = new Color(0.78, 0.78, 0.78);
+const photoTint = new Color(0.94, 0.94, 0.94);
 
 function createPhotoShape(): ShapeGeometry {
     const geometry = new ShapeGeometry(roundedOutline(cardWidth, cardHeight, cardCorner), 8);
@@ -39,30 +54,50 @@ function createPhotoShape(): ShapeGeometry {
     return geometry;
 }
 
-function createCard(tint: Color) {
+function createCard() {
     const paper = new Mesh(
         createSlab(cardWidth - backing * 2, cardHeight - backing * 2, 0.03, cardCorner),
         new MeshLambertMaterial({ color: paperColor, emissive: paperColor, emissiveIntensity: 0.2 }),
     );
     paper.castShadow = true;
-    const photo = new Mesh(createPhotoShape(), new MeshBasicMaterial({ color: tint }));
+    const photo = new Mesh(createPhotoShape(), new MeshBasicMaterial({ color: photoTint }));
     photo.position.z = 0.017;
     photo.visible = false;
     return { group: new Group().add(paper, photo), photo };
 }
 
+function createWood(size: readonly [number, number, number], color: Color, radius: number): Mesh {
+    const wood = new Mesh(new RoundedBoxGeometry(...size, 4, radius), new MeshLambertMaterial({ color }));
+    wood.castShadow = true;
+    return wood;
+}
+
+function createClothesline(): Group {
+    const posts = [-halfLine, halfLine].map((x) => {
+        const post = createWood([0.08, postHeight, 0.08], woodColor, 0.035);
+        post.position.set(x, postHeight / 2, 0);
+        return post;
+    });
+    const rope = new Mesh(new TubeGeometry(line, 32, 0.011, 8), new MeshLambertMaterial({ color: woodColor }));
+    rope.castShadow = true;
+    return new Group().add(...posts, rope);
+}
+
 export function createGalleryCards(onLoad: () => void): GalleryCards {
     const loader = new TextureLoader();
     const deal = createDealer([{ label: "tasted", photos: tastedPhotos }, { label: "seen", photos: seenPhotos }], shuffled);
-    const cards = places.map(([x, y, z]) => {
-        const card = createCard(z === 0 ? frontTint : backTint);
-        card.group.position.set(x, y + 0.6, z);
-        card.group.rotation.x = -0.12;
-        return card;
+    const cards = hangingCards.map(({ x, tilt, size }) => {
+        const { group, photo } = createCard();
+        group.scale.setScalar(size);
+        group.position.set(0, 0.03 - cardHeight * size / 2, 0.03);
+        const peg = createWood([0.045, 0.14, 0.05], cutWoodColor, 0.018);
+        peg.position.z = 0.06;
+
+        const hanging = new Group().add(group, peg);
+        hanging.position.copy(line.getPoint((x + halfLine) / (halfLine * 2)));
+        hanging.rotation.z = tilt;
+        return { group: hanging, photo };
     });
-    const stand = new Mesh(new RoundedBoxGeometry(1.66, 0.09, 0.24, 4, 0.04), new MeshLambertMaterial({ color: woodColor }));
-    stand.position.set(0, 0.08, 0.04);
-    stand.castShadow = true;
     let disposed = false;
 
     for (const { photo } of cards) {
@@ -81,7 +116,7 @@ export function createGalleryCards(onLoad: () => void): GalleryCards {
     }
 
     return {
-        group: new Group().add(stand, ...cards.map((card) => card.group)),
+        group: new Group().add(createClothesline(), ...cards.map((card) => card.group)),
         dispose() {
             disposed = true;
             cards.forEach(({ photo }) => photo.material.map?.dispose());

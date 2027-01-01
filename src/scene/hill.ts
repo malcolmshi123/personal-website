@@ -17,7 +17,7 @@ export const groundFarEdge = -11;
 const sideTrees: readonly Tree[] = [[-5.6, -1.6, 1], [-4.4, -3.2, 0.7], [6.3, -2.8, 1.5], [8.4, -4.4, 1]];
 
 const wideLayout: HillLayout = {
-    sites: [[0, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.5], [3.7, 1.7]],
+    sites: [[0, -2.2], [-2.5, -0.5], [2.9, -0.7], [-3.7, 1.9], [0.1, 1.7], [3.7, 1.7]],
     trees: sideTrees,
     light: [3.76, 3.21, -5.73],
     sun: { position: [5.29, 2.97, -12.5], scale: 1.27, travel: 7.5 },
@@ -30,7 +30,7 @@ const wideLayout: HillLayout = {
 const portraitRightEdge = 231;
 
 const phoneLayout: HillLayout = {
-    sites: [[0, -2.2], [-1.75, -0.1], [1.75, 0.1], [-1.65, 3.1], [0.05, 2.1], [1.65, 3.1]],
+    sites: [[0, -2.2], [-1.9, -0.2], [1.85, 0], [-1.65, 3.1], [0.05, 2.2], [1.65, 3.1]],
     trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
     light: [2.09, 4.9, -6.83],
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
@@ -54,7 +54,7 @@ const sidewaysLayout: HillLayout = {
     ...wideLayout,
     textSide: "left",
     trees: wideLayout.trees.filter(([x]) => x > 0),
-    sites: [[0, -2.2], [-2.5, -0.5], [3.3, -0.6], [-4.3, 2.1], [0.1, 2], [4.5, 2.3]],
+    sites: [[0, -2.2], [-2.5, -0.5], [3.3, -0.6], [-4.3, 2.1], [0.1, 2.4], [4.5, 2.3]],
 };
 const phoneMaxWidth = 760;
 const shortPhoneMaxHeight = 760;
