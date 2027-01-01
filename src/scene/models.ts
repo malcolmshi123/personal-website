@@ -29,7 +29,8 @@ function shape(geometry: BufferGeometry, color: Color, [x, y, z]: Triple = [0, 0
 }
 
 function block(size: Triple, color: Color, position: Triple, radius = 0.045): Mesh {
-    return shape(new RoundedBoxGeometry(...size, 4, radius), color, position);
+    const edgeSteps = radius < 0.035 ? 2 : 4;
+    return shape(new RoundedBoxGeometry(...size, edgeSteps, radius), color, position);
 }
 
 function slab([width, height, depth]: Triple, color: Color, position: Triple, corner: number): Mesh {
