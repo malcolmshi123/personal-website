@@ -671,6 +671,8 @@ test("the tabs fold into a menu while the hill is on, and it opens without movin
     assertDeclaration(styles, `${hillOn} .menu-toggle`, "display", "inline-flex");
     assertDeclaration(styles, `${hillOn} .site-navigation`, "position", "absolute");
     assertDeclaration(styles, `${hillOn} .site-navigation[data-open=false]`, "display", "none");
+    assertDeclaration(styles, `${hillOn} .site-navigation`, "backdrop-filter", "blur(14px)");
+    assert.match(styles.value(`${hillOn} .site-navigation`, "background"), /var\(--sky\) 80%/);
 });
 
 test("links and the deck's hint carry their own color so they fade with the theme instead of jumping", async () => {
