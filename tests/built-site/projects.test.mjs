@@ -12,7 +12,7 @@ test("the projects page lists the three projects in order, with tech, status, an
     assert.match(html, /<title>Projects \| Malcolm Shi<\/title>/);
     assert.deepEqual(names, ["LLM Inference Optimization Lab", "GojoBracken", "malcolmshi.ca"]);
     assert.match(text, /C#, Unity, Blender/);
-    assert.match(text, /TypeScript, Next\.js, Vercel, Formspree/);
+    assert.match(text, /TypeScript, React, Next\.js, Three\.js, Vercel, Formspree/);
     assert.match(text, /Python, vLLM, Modal, AIPerf, Prometheus, PyTorch Profiler/);
     assert.doesNotMatch(html, /TFTeacher|tfteacher/);
     for (const repo of ["llm-inference-optimization-lab", "GojoBracken", "personal-website"]) {

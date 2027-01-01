@@ -44,7 +44,7 @@ export const projects: Project[] = [
         name: "malcolmshi.ca",
         label: "this site",
         description: "I built this site to bring my faith, work, writing, and photos together in one place!",
-        technologies: "TypeScript, Next.js, Vercel, Formspree",
+        technologies: "TypeScript, React, Next.js, Three.js, Vercel, Formspree",
         href: "https://github.com/malcolmshi123/personal-website",
         titleHref: "/",
         image: { src: "/projects/personal-website.webp", srcInLightTheme: "/projects/personal-website-dark.webp", alt: "The landing page of this website" },
