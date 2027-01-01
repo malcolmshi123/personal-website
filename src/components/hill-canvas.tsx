@@ -36,6 +36,7 @@ export default function HillCanvas() {
             const { sky, objects } = scene.resize(target.clientWidth, target.clientHeight, {
                 menu: bottomOf(".site-navigation"),
                 text: bottomOf(".home-description"),
+                footer: document.querySelector(".site-footer-inner")?.getBoundingClientRect().top ?? target.clientHeight,
             });
             button.style.left = `${sky.x}px`;
             button.style.top = `${sky.y}px`;

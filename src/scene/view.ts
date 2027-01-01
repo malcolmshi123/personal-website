@@ -2,7 +2,7 @@ import { Vector3, type PerspectiveCamera } from "three";
 import { fitFrame } from "./frame";
 import { groundFarEdge, hillHeight, type HillLayout, type Point3 } from "./hill";
 
-export type PageEdges = { menu: number; text: number };
+export type PageEdges = { menu: number; text: number; footer: number };
 
 export type SunPlace = { position: Point3; scale: number; travel: number };
 
@@ -11,7 +11,6 @@ const sunDistance = -12.5;
 const crossHeight = 2.2;
 export const labelGap = 0.02;
 const labelHeight = 32;
-const footerHeight = 70;
 const gap = 14;
 
 function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, height: number) {
@@ -36,7 +35,7 @@ export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: 
     const crossTop = new Vector3(peakX, hillHeight(layout, peakX, peakZ) + crossHeight, peakZ);
     const labelYs = layout.sites.map((site) => toScreen(camera, labelAnchor(layout, site), width, height).y);
     const scene = { top: toScreen(camera, crossTop, width, height).y, bottom: Math.max(...labelYs) + labelGap * height + labelHeight };
-    const room = { width, top: (layout.startsBelowText ? edges.text : edges.menu) + gap, bottom: height - footerHeight };
+    const room = { width, top: (layout.startsBelowText ? edges.text : edges.menu) + gap, bottom: edges.footer };
     const frame = fitFrame(scene, room);
     camera.setViewOffset(width * frame.scale, height * frame.scale, frame.offsetX, frame.offsetY, width, height);
 }

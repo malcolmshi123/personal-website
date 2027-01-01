@@ -1016,3 +1016,13 @@ test("the cross has a real link to The Good News that comes after the greeting",
     assert.ok(html.indexOf('class="greeting"') < html.indexOf('class="hill-labels"'));
     assertDeclaration(styles, ".hill-labels", "display", "none");
 });
+
+test("on phones the homepage footer is two rows, with the verse on one line and full-size tap targets", async () => {
+    const styles = await loadBuiltStyles();
+    const phone = "@media (max-width: 760px)";
+    const footer = ":root[data-scene=\"on\"] body:has(.home)";
+
+    assertDeclaration(styles, `${footer} .site-footer-verse`, "grid-area", /^1\/1\/(auto|2)\/-1$/, phone);
+    assertDeclaration(styles, `${footer} .site-footer-verse-reference`, "display", "inline", phone);
+    assertDeclaration(styles, ".site-footer-links a", "min-height", "44px");
+});
