@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk, Lora } from "next/font/google";
 import type { ReactNode } from "react";
+import HillCanvas from "@/components/hill-canvas";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 import { bootScript } from "@/lib/boot-script";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                         {children}
                     </main>
                 </div>
+                <HillCanvas />
                 <SiteFooter />
             </body>
         </html>

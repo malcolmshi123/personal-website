@@ -32,13 +32,13 @@ export type HoverTarget = "sky" | number;
 
 export type HillSceneOptions = {
     theme: Theme;
-    dealPhoto: () => string;
     onFail: () => void;
 };
 
 export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
     setHover(target: HoverTarget, hovered: boolean): void;
+    setHidden(hidden: boolean): void;
     resize(width: number, height: number, edges: PageEdges): SceneSpots;
     dispose(): void;
 };
@@ -103,7 +103,7 @@ function createGround(layout: HillLayout): PlaneGeometry {
     return geometry;
 }
 
-export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, onFail }: HillSceneOptions): HillScene {
+export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: HillSceneOptions): HillScene {
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.shadowMap.enabled = true;
@@ -122,7 +122,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, o
     const ground = new Mesh(createGround(layout), grass.material);
     ground.receiveShadow = true;
     let trees = createTrees(layout);
-    const galleryCards = createGalleryCards(dealPhoto, startAnimating);
+    const galleryCards = createGalleryCards(startAnimating);
     const objects = createObjects(galleryCards.group);
     objects.place(layout);
     scene.add(skyLight, sunLight, sky.group, ground, trees.group, objects.group);
@@ -132,6 +132,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, o
     let nightAmount = nightTarget;
     let frame = 0;
     let lastFrameTime = 0;
+    let isHidden = false;
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
 
@@ -186,7 +187,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, o
     }
 
     function startAnimating() {
-        if (frame === 0) {
+        if (frame === 0 && !isHidden) {
             lastFrameTime = performance.now();
             frame = requestAnimationFrame(animate);
         }
@@ -208,6 +209,11 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, o
         setTheme(nextTheme, fadeMs) {
             nightTarget = nextTheme === "dark" ? 1 : 0;
             fadeDuration = fadeMs;
+
+            if (isHidden) {
+                nightAmount = nightTarget;
+            }
+
             startAnimating();
         },
         setHover(target, hovered) {
@@ -217,6 +223,32 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, dealPhoto, o
 
             hovers.set(target, { amount: hovers.get(target)?.amount ?? 0, target: hovered ? 1 : 0 });
             startAnimating();
+        },
+        setHidden(hidden) {
+            if (hidden === isHidden) {
+                return;
+            }
+
+            isHidden = hidden;
+            galleryCards.setPaused(hidden);
+
+            if (!hidden) {
+                startAnimating();
+                return;
+            }
+
+            cancelAnimationFrame(frame);
+            frame = 0;
+            nightAmount = nightTarget;
+
+            for (const [target, hover] of hovers) {
+                hover.amount = 0;
+                hover.target = 0;
+
+                if (target !== "sky") {
+                    objects.setGrowth(target, 1);
+                }
+            }
         },
         resize(width, height, edges) {
             const nextLayout = layoutFor(width, height);

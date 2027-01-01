@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, type PointerEvent } from "react";
-import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
 import { siteNavigation } from "@/content/site";
-import { createDealer } from "@/lib/photo-layout";
 import { tinyScreenQuery } from "@/lib/boot-script";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
@@ -26,28 +25,45 @@ export default function HillCanvas() {
     const skyButtonRef = useRef<HTMLButtonElement>(null);
     const labelRefs = useRef<(HTMLAnchorElement | null)[]>([]);
     const sceneRef = useRef<HillScene | null>(null);
+    const sizeObserverRef = useRef<ResizeObserver | null>(null);
+
+    const isHome = usePathname() === "/";
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        const skyButton = skyButtonRef.current;
         const root = document.documentElement;
 
-        if (!canvas || !skyButton || !root.dataset.scene) {
+        if (!canvas || !root.dataset.scene) {
             return;
         }
 
+        let started = false;
         let stopped = false;
-        const deal = createDealer([{ label: "tasted", photos: tastedPhotos }, { label: "seen", photos: seenPhotos }], shuffled);
 
-        function fitScene(scene: HillScene, target: HTMLCanvasElement, button: HTMLButtonElement) {
-            if (target.clientWidth === 0 || target.clientHeight === 0) {
-                return;
+        const sizeObserver = new ResizeObserver(() => {
+            const isVisible = canvas.clientWidth > 0 && canvas.clientHeight > 0;
+            sceneRef.current?.setHidden(!isVisible);
+
+            if (isVisible && sceneRef.current) {
+                fitScene(sceneRef.current, canvas);
+            } else if (isVisible && !started) {
+                started = true;
+                start(canvas);
             }
+        });
+        const themeObserver = new MutationObserver(() => sceneRef.current?.setTheme(currentTheme(), readThemeFadeMs()));
 
+        const tinyScreen = window.matchMedia(tinyScreenQuery);
+
+        function followScreenSize() {
+            root.dataset.scene = tinyScreen.matches ? "tiny" : "on";
+        }
+
+        function fitScene(scene: HillScene, target: HTMLCanvasElement) {
             const { sky, objects } = scene.resize(target.clientWidth, target.clientHeight, findPageEdges(target.clientHeight));
-            button.style.left = `${sky.x}px`;
-            button.style.top = `${sky.y}px`;
-            button.style.width = `${sky.radius * 2}px`;
+            skyButtonRef.current?.style.setProperty("left", `${sky.x}px`);
+            skyButtonRef.current?.style.setProperty("top", `${sky.y}px`);
+            skyButtonRef.current?.style.setProperty("width", `${sky.radius * 2}px`);
 
             objects.forEach((spot, index) => {
                 const label = labelRefs.current[index];
@@ -58,33 +74,14 @@ export default function HillCanvas() {
             });
         }
 
-        const sizeObserver = new ResizeObserver(() => {
-            if (sceneRef.current) {
-                fitScene(sceneRef.current, canvas, skyButton);
-            }
-        });
-        const themeObserver = new MutationObserver(() => sceneRef.current?.setTheme(currentTheme(), readThemeFadeMs()));
-
-        const tinyScreen = window.matchMedia(tinyScreenQuery);
-
-        let started = false;
-
-        const followScreenSize = () => {
-            root.dataset.scene = tinyScreen.matches ? "tiny" : "on";
-
-            if (!tinyScreen.matches && !started) {
-                started = true;
-                start(canvas, skyButton);
-            }
-        };
-
         function stop() {
-            tinyScreen.removeEventListener("change", followScreenSize);
             stopped = true;
+            tinyScreen.removeEventListener("change", followScreenSize);
             sizeObserver.disconnect();
             themeObserver.disconnect();
             sceneRef.current?.dispose();
             sceneRef.current = null;
+            sizeObserverRef.current = null;
         }
 
         function showList() {
@@ -92,7 +89,7 @@ export default function HillCanvas() {
             delete root.dataset.scene;
         }
 
-        async function start(target: HTMLCanvasElement, button: HTMLButtonElement) {
+        async function start(target: HTMLCanvasElement) {
             try {
                 const { createHillScene } = await import("@/scene/hill-scene");
 
@@ -100,19 +97,15 @@ export default function HillCanvas() {
                     return;
                 }
 
-                sceneRef.current = createHillScene(target, {
-                    theme: currentTheme(),
-                    dealPhoto: () => photoSource(deal(0).photo, 320),
-                    onFail: showList,
-                });
-                fitScene(sceneRef.current, target, button);
-                sizeObserver.observe(target);
-                const description = document.querySelector(".home-description");
-                if (description) {
-                    sizeObserver.observe(description);
-                }
+                sceneRef.current = createHillScene(target, { theme: currentTheme(), onFail: showList });
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
                 target.dataset.ready = "true";
+
+                const isVisible = target.clientWidth > 0;
+                sceneRef.current.setHidden(!isVisible);
+                if (isVisible) {
+                    fitScene(sceneRef.current, target);
+                }
             } catch {
                 showList();
             }
@@ -121,12 +114,26 @@ export default function HillCanvas() {
         canvas.addEventListener("webglcontextlost", showList);
         tinyScreen.addEventListener("change", followScreenSize);
         followScreenSize();
+        sizeObserver.observe(canvas);
+        sizeObserverRef.current = sizeObserver;
 
         return () => {
             canvas.removeEventListener("webglcontextlost", showList);
             stop();
         };
     }, []);
+
+    useEffect(() => {
+        const description = document.querySelector(".home-description");
+
+        if (!isHome || !description) {
+            return;
+        }
+
+        const sizeObserver = sizeObserverRef.current;
+        sizeObserver?.observe(description);
+        return () => sizeObserver?.unobserve(description);
+    }, [isHome]);
 
     function grow(target: HoverTarget, hovered: boolean) {
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -143,35 +150,39 @@ export default function HillCanvas() {
     return (
         <>
             <canvas ref={canvasRef} className="hill-canvas" aria-hidden="true" />
-            <button
-                ref={skyButtonRef}
-                className="sky-button"
-                type="button"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={switchTheme}
-                onMouseDown={(event) => event.preventDefault()}
-                onPointerEnter={(event) => hover(event, "sky", true)}
-                onPointerLeave={(event) => hover(event, "sky", false)}
-            />
-            <nav className="hill-labels" aria-label="Around the site">
-                {siteNavigation.map((page, index) => (
-                    <Link
-                        key={page.href}
-                        ref={(link) => {
-                            labelRefs.current[index] = link;
-                        }}
-                        className="hill-label"
-                        href={page.href}
-                        onPointerEnter={(event) => hover(event, index, true)}
-                        onPointerLeave={(event) => hover(event, index, false)}
-                        onFocus={(event) => event.currentTarget.matches(":focus-visible") && grow(index, true)}
-                        onBlur={() => grow(index, false)}
-                    >
-                        {page.label}
-                    </Link>
-                ))}
-            </nav>
+            {isHome && (
+                <>
+                    <button
+                        ref={skyButtonRef}
+                        className="sky-button"
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onClick={switchTheme}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onPointerEnter={(event) => hover(event, "sky", true)}
+                        onPointerLeave={(event) => hover(event, "sky", false)}
+                    />
+                    <nav className="hill-labels" aria-label="Around the site">
+                        {siteNavigation.map((page, index) => (
+                            <Link
+                                key={page.href}
+                                ref={(link) => {
+                                    labelRefs.current[index] = link;
+                                }}
+                                className="hill-label"
+                                href={page.href}
+                                onPointerEnter={(event) => hover(event, index, true)}
+                                onPointerLeave={(event) => hover(event, index, false)}
+                                onFocus={(event) => event.currentTarget.matches(":focus-visible") && grow(index, true)}
+                                onBlur={() => grow(index, false)}
+                            >
+                                {page.label}
+                            </Link>
+                        ))}
+                    </nav>
+                </>
+            )}
         </>
     );
 }

@@ -1,5 +1,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, ShapeGeometry, TextureLoader, type Texture } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
+import { createDealer } from "@/lib/photo-layout";
 import { easeOut, moveToward } from "./motion";
 import { paperColor, woodColor } from "./palette";
 import { createSlab, roundedOutline } from "./shapes";
@@ -60,8 +62,9 @@ function createCard(tint: Color) {
     return { group: new Group().add(paper, current, next), current, next };
 }
 
-export function createGalleryCards(dealPhoto: () => string, onChange: () => void): GalleryCards {
+export function createGalleryCards(onChange: () => void): GalleryCards {
     const loader = new TextureLoader();
+    const deal = createDealer([{ label: "tasted", photos: tastedPhotos }, { label: "seen", photos: seenPhotos }], shuffled);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const cards = places.map(([x, y, z]) => {
         const card = createCard(z === 0 ? frontTint : backTint);
@@ -90,7 +93,7 @@ export function createGalleryCards(dealPhoto: () => string, onChange: () => void
             return;
         }
 
-        const results = await Promise.allSettled(cards.map(() => loader.loadAsync(dealPhoto())));
+        const results = await Promise.allSettled(cards.map(() => loader.loadAsync(photoSource(deal(0).photo, 320))));
         const textures = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
 
         if (disposed || textures.length < cards.length) {

@@ -953,7 +953,7 @@ test("the homepage ships its links and an empty canvas, and the 3D hill only sho
     assert.match(html, /<canvas class="hill-canvas" aria-hidden="true"><\/canvas>/);
     assert.doesNotMatch(html, /data-scene="on"/);
     assertDeclaration(styles, ".hill-canvas", "display", "none");
-    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas", "display", "block");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:has(.home) .hill-canvas", "display", "block");
     assertDeclaration(styles, ":root[data-scene=\"on\"] .home-ground", "display", "none");
 });
 
@@ -1032,4 +1032,14 @@ test("on phones the homepage footer is two rows, with the verse on one line and 
     assertDeclaration(styles, `${footer} .site-footer-verse`, "grid-area", /^1\/1\/(auto|2)\/-1$/, phone);
     assertDeclaration(styles, `${footer} .site-footer-verse-reference`, "display", "inline", phone);
     assertDeclaration(styles, ".site-footer-links a", "min-height", "44px");
+});
+
+test("the hill's canvas is on every page so it stays loaded, but its links are only on the homepage", async () => {
+    for (const page of pages) {
+        const html = await readExport(page);
+
+        assert.equal(html.split('<canvas class="hill-canvas"').length, 2, page);
+        assert.equal(html.includes('class="hill-labels"'), page === "index.html", page);
+        assert.equal(html.includes('class="sky-button"'), page === "index.html", page);
+    }
 });

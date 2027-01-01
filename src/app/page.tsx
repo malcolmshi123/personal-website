@@ -1,5 +1,4 @@
 import Link from "next/link";
-import HillCanvas from "@/components/hill-canvas";
 import HillWave from "@/components/hill-wave";
 import IntroEnd from "@/components/intro-end";
 import PhotoStack from "@/components/photo-stack";
@@ -36,7 +35,6 @@ export default function Home() {
                 </div>
                 <PhotoStack />
             </section>
-            <HillCanvas />
             <section className="home-ground full-bleed" aria-labelledby="around-the-site">
                 <HillWave />
                 <div className="home-ground-band">

@@ -4,7 +4,7 @@
     display: none;
 }
 
-:root[data-scene="on"] .hill-canvas {
+:root[data-scene="on"] body:has(.home) .hill-canvas {
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -15,7 +15,7 @@
     transition: opacity 600ms var(--ease-out);
 }
 
-:root[data-scene="on"] .hill-canvas[data-ready] {
+:root[data-scene="on"] body:has(.home) .hill-canvas[data-ready] {
     opacity: 1;
 }
 
@@ -166,7 +166,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root[data-scene="on"] .hill-canvas {
+    :root[data-scene="on"] body:has(.home) .hill-canvas {
         transition: none;
     }
 }
