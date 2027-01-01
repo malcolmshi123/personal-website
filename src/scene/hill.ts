@@ -62,8 +62,8 @@ const phonePortraitWidth = 71;
 const phoneMinGap = 17;
 
 const phoneLayout: HillLayout = {
-    sites: [[0, -2.2], [-1.9, -0.2], [1.85, 0], [-1.65, 3.1], [0.05, 2.2], [1.65, 3.1]],
-    trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
+    sites: [[0, -2.2], [-2.1, -0.2], [2.2, -0.25], [-1.55, 3.15], [0.1, 0.85], [1.75, 3.05]],
+    trees: [...sideTrees, [-2.95, -2.75, 1.1], [3.05, -3.05, 1.2]],
     light: { height: 4.9, distance: 7.14, strength: 1 },
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
     sunSpot(width) {
@@ -80,8 +80,8 @@ const phoneLayout: HillLayout = {
 
 const shortPhoneLayout: HillLayout = {
     ...phoneLayout,
-    sites: [[0, -2.2], [-2.35, -0.6], [2.35, -0.6], [-2.25, 3.1], [0.05, 1.9], [2.25, 3.2]],
-    trees: [...sideTrees, [-3.7, -2.8, 1], [3.8, -3.2, 1.1]],
+    sites: [[0, -2.2], [-2.8, -0.9], [2.8, -0.8], [-2.25, 3.1], [0.1, 1.4], [2.3, 3.25]],
+    trees: [...sideTrees, [-4.25, -2.5, 1], [4.3, -2.9, 1.1]],
 };
 
 const sidewaysLayout: HillLayout = {
