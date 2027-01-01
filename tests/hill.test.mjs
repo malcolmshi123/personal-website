@@ -5,6 +5,7 @@ import { groundFarEdge, hillHeight, layoutFor } from "../src/scene/hill.ts";
 
 const phone = layoutFor(390, 800);
 const laptop = layoutFor(1440, 800);
+const shortPhone = layoutFor(390, 664);
 
 test("phones and wide screens get their own layout, split at the site's 760px breakpoint", () => {
     assert.notEqual(phone, laptop);
@@ -13,7 +14,7 @@ test("phones and wide screens get their own layout, split at the site's 760px br
 });
 
 test("the ground is flat under all six objects", () => {
-    for (const layout of [phone, laptop, layoutFor(844, 390)]) {
+    for (const layout of [phone, shortPhone, laptop, layoutFor(844, 390)]) {
         assert.equal(layout.sites.length, 6);
         for (const [index, [x, z]] of layout.sites.entries()) {
             const center = hillHeight(layout, x, z);
@@ -26,13 +27,13 @@ test("the ground is flat under all six objects", () => {
 });
 
 test("the cross stands right in front of the camera, so it doesn't look like it's leaning", () => {
-    for (const layout of [phone, laptop, layoutFor(844, 390)]) {
+    for (const layout of [phone, shortPhone, laptop, layoutFor(844, 390)]) {
         assert.equal(layout.sites[0][0], layout.cameraFor(1.6).position[0]);
     }
 });
 
 test("the first site, kept for the cross, is the highest", () => {
-    for (const layout of [phone, laptop, layoutFor(844, 390)]) {
+    for (const layout of [phone, shortPhone, laptop, layoutFor(844, 390)]) {
         const [peak, ...others] = layout.sites.map(([x, z]) => hillHeight(layout, x, z));
         assert.ok(others.every((height) => height < peak));
     }
@@ -74,7 +75,7 @@ test("a phone held sideways drops the trees the text would cover and keeps the s
     assert.equal(sideways.cameraFor, laptop.cameraFor);
     assert.equal(sideways.light, laptop.light);
     assert.equal(layoutFor(667, 375), sideways);
-    assert.equal(layoutFor(320, 568), phone);
+    assert.equal(layoutFor(320, 568), shortPhone);
 });
 
 test("the sun and moon are past the far edge of the ground, so they set behind the horizon and not into the grass", () => {

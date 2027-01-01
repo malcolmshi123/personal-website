@@ -1,6 +1,6 @@
 import { Box3, Group, Mesh, Vector3, type Camera, type Object3D } from "three";
 import { hillHeight, type HillLayout } from "./hill";
-import { models } from "./models";
+import { createModels } from "./models";
 import { labelGap } from "./view";
 
 export type ObjectSpot = { x: number; y: number; width: number; height: number };
@@ -36,8 +36,8 @@ function findOutline(item: Object3D): Vector3[] {
     return corners;
 }
 
-export function createObjects(): HillObjects {
-    const items = models.map((createModel) => createModel());
+export function createObjects(galleryCards: Group): HillObjects {
+    const items = createModels(galleryCards);
     const group = new Group().add(...items);
 
     return {

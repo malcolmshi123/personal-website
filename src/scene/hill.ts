@@ -30,7 +30,7 @@ const wideLayout: HillLayout = {
 const portraitRightEdge = 231;
 
 const phoneLayout: HillLayout = {
-    sites: [[0, -2.2], [-1.55, 0.1], [1.6, 0.35], [-1.3, 3.2], [0.05, 1.6], [1.35, 2.9]],
+    sites: [[0, -2.2], [-1.75, -0.1], [1.75, 0.1], [-1.65, 3.1], [0.05, 2.1], [1.65, 3.1]],
     trees: [...sideTrees, [-2.7, -2.6, 1.1], [2.9, -3, 1.2]],
     light: [2.09, 4.9, -6.83],
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
@@ -44,6 +44,12 @@ const phoneLayout: HillLayout = {
     },
 };
 
+const shortPhoneLayout: HillLayout = {
+    ...phoneLayout,
+    sites: [[0, -2.2], [-2.35, -0.6], [2.35, -0.6], [-2.25, 3.1], [0.05, 1.9], [2.25, 3.2]],
+    trees: [...sideTrees, [-3.7, -2.8, 1], [3.8, -3.2, 1.1]],
+};
+
 const sidewaysLayout: HillLayout = {
     ...wideLayout,
     textSide: "left",
@@ -51,6 +57,7 @@ const sidewaysLayout: HillLayout = {
     sites: [[0, -2.2], [-2.5, -0.5], [3.5, -0.5], [-4.3, 2.1], [0.1, 1.5], [3.7, 1.7]],
 };
 const phoneMaxWidth = 760;
+const shortPhoneMaxHeight = 760;
 const sidewaysMaxHeight = 600;
 
 export function layoutFor(width: number, height: number): HillLayout {
@@ -58,7 +65,11 @@ export function layoutFor(width: number, height: number): HillLayout {
         return sidewaysLayout;
     }
 
-    return width <= phoneMaxWidth ? phoneLayout : wideLayout;
+    if (width <= phoneMaxWidth) {
+        return height <= shortPhoneMaxHeight ? shortPhoneLayout : phoneLayout;
+    }
+
+    return wideLayout;
 }
 
 function naturalHeight(x: number, z: number): number {

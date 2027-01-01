@@ -189,4 +189,8 @@ function createBench(): Group {
     return bench;
 }
 
-export const models = [createCross, createWorkspace, createToolbox, createBench];
+export const galleryIndex = 4;
+
+export function createModels(galleryCards: Group): Group[] {
+    return [createCross(), createWorkspace(), createToolbox(), createBench(), galleryCards];
+}

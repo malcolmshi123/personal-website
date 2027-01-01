@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, type PointerEvent } from "react";
 import { hillPages } from "@/content/home";
+import { photoSource, seenPhotos, shuffled, tastedPhotos } from "@/content/photos";
+import { createDealer } from "@/lib/photo-layout";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene, HoverTarget } from "@/scene/hill-scene";
@@ -34,6 +36,7 @@ export default function HillCanvas() {
         }
 
         let stopped = false;
+        const deal = createDealer([{ label: "tasted", photos: tastedPhotos }, { label: "seen", photos: seenPhotos }], shuffled);
 
         function fitScene(scene: HillScene, target: HTMLCanvasElement, button: HTMLButtonElement) {
             if (target.clientWidth === 0 || target.clientHeight === 0) {
@@ -82,7 +85,11 @@ export default function HillCanvas() {
                     return;
                 }
 
-                sceneRef.current = createHillScene(target, currentTheme(), showList);
+                sceneRef.current = createHillScene(target, {
+                    theme: currentTheme(),
+                    dealPhoto: () => photoSource(deal(0).photo, 320),
+                    onFail: showList,
+                });
                 fitScene(sceneRef.current, target, button);
                 sizeObserver.observe(target);
                 const description = document.querySelector(".home-description");
