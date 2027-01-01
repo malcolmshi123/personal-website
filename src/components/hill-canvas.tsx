@@ -13,12 +13,25 @@ import { currentTheme, readThemeFadeMs } from "@/lib/theme";
 import type { HillScene, HoverTarget, OpenPage } from "@/scene/hill-scene";
 import type { PageEdges } from "@/scene/view";
 
+function findRestingCorner(selector: string): { right: number; bottom: number } {
+    const element = document.querySelector<HTMLElement>(selector);
+    let right = element?.offsetWidth ?? 0;
+    let bottom = element?.offsetHeight ?? 0;
+
+    for (let part: Element | null | undefined = element; part instanceof HTMLElement; part = part.offsetParent) {
+        right += part.offsetLeft;
+        bottom += part.offsetTop;
+    }
+
+    return { right, bottom };
+}
+
 function findPageEdges(screenHeight: number): PageEdges {
-    const text = document.querySelector(".home-description")?.getBoundingClientRect();
+    const text = findRestingCorner(".home-description");
     return {
         header: document.querySelector(".wordmark")?.getBoundingClientRect().bottom ?? 0,
-        textBottom: text?.bottom ?? 0,
-        textRight: text?.right ?? 0,
+        textBottom: text.bottom,
+        textRight: text.right,
         footer: document.querySelector(".site-footer-inner")?.getBoundingClientRect().top ?? screenHeight,
     };
 }
