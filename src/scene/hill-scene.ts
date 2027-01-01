@@ -15,6 +15,7 @@ import {
 import type { GalleryPhoto } from "@/content/photos";
 import type { Theme } from "@/lib/theme";
 import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
+import { createSharpness } from "./frame-rate";
 import { createGalleryCards, type PhotoSpot } from "./gallery-cards";
 import { watchGraphicsLoss } from "./graphics-loss";
 import { easeOut, moveToward } from "./motion";
@@ -114,6 +115,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.debug.onShaderError = (gl, _program, vertexShader, fragmentShader) => {
         if (gl.isContextLost()) {
             return;
@@ -152,6 +155,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     let toPose: Pose | null = null;
     let moveAmount = 1;
     let moveDuration = 0;
+    const sharpness = createSharpness();
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
 
@@ -185,6 +189,15 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         return fromPose && toPose ? mixPoses(fromPose, toPose, easeOut(moveAmount)) : null;
     }
 
+    function resize() {
+        const ratio = sharpness.ratioFor(window.devicePixelRatio);
+
+        if (canvas.width !== Math.floor(screen.width * ratio) || canvas.height !== Math.floor(screen.height * ratio)) {
+            renderer.setPixelRatio(ratio);
+            renderer.setSize(screen.width, screen.height, false);
+        }
+    }
+
     function render() {
         const pose = currentPose();
 
@@ -192,6 +205,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             return;
         }
 
+        resize();
         applyPose(camera, pose, screen.width, screen.height);
         updateLight(pose.sunOpacity);
         renderer.render(scene, camera);
@@ -200,11 +214,21 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     function animate(time: number) {
         const elapsed = time - lastFrameTime;
         lastFrameTime = time;
+        renderer.shadowMap.needsUpdate ||= nightAmount !== nightTarget;
         nightAmount = moveToward(nightAmount, nightTarget, elapsed, fadeDuration);
-        moveAmount = moveToward(moveAmount, 1, elapsed, moveDuration);
+
+        if (moveAmount < 1) {
+            sharpness.note(elapsed);
+            moveAmount = moveToward(moveAmount, 1, elapsed, moveDuration);
+
+            if (moveAmount === 1) {
+                sharpness.finishGlide();
+            }
+        }
         let settled = nightAmount === nightTarget && moveAmount === 1;
 
         for (const [target, hover] of hovers) {
+            renderer.shadowMap.needsUpdate ||= hover.amount !== hover.target;
             hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
             settled &&= hover.amount === hover.target;
 
@@ -226,7 +250,13 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         }
     }
 
-    const stopWatchingGraphics = watchGraphicsLoss(canvas, document, { onRestore: render, onGiveUp: onFail });
+    const stopWatchingGraphics = watchGraphicsLoss(canvas, document, {
+        onRestore: () => {
+            renderer.shadowMap.needsUpdate = true;
+            render();
+        },
+        onGiveUp: onFail,
+    });
 
     function findSkySpot(viewCamera: PerspectiveCamera, width: number, height: number): SkySpot {
         const center = new Vector3(...sun.position);
@@ -264,6 +294,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             isHidden = hidden;
 
             if (!hidden) {
+                renderer.shadowMap.needsUpdate = true;
                 startAnimating();
                 return;
             }
@@ -285,6 +316,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
                 trees = createTrees(layout);
                 scene.add(trees.group);
                 objects.place(layout);
+                renderer.shadowMap.needsUpdate = true;
             }
 
             if (isPageOpen !== (page !== null)) {
@@ -318,8 +350,6 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
 
             toPose = nextPose;
             screen = { width, height };
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.setSize(width, height, false);
             render();
             startAnimating();
             return {
@@ -333,6 +363,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         },
         setPhotoTaken(index, taken) {
             galleryCards.setTaken(index, taken);
+            renderer.shadowMap.needsUpdate = true;
             render();
         },
         dispose() {
