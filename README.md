@@ -1,25 +1,65 @@
 # Personal website
 
-Malcolm Shi's personal site, live at https://malcolmshi.ca. It's a Next.js App
-Router site in TypeScript, exported as static pages and hosted on Vercel.
+Malcolm Shi's personal site, live at https://malcolmshi.ca. The homepage is a small
+3D hill, and each object on it opens a page. It's a Next.js App Router site in
+TypeScript, exported as static pages and hosted on Vercel.
+
+## Running it
+
+You need Node.js 22.18 or newer, since the unit tests and some build steps load
+TypeScript directly.
+
+```sh
+npm install
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the site into `out/` |
+| `npm test` | Runs the unit tests |
+| `npm run test:html` | Checks the built pages, so build first |
+| `npm run typecheck` | Checks the types |
+| `npm run photos` | Turns the originals in `photo-inbox/` into the Gallery's photos, with location data removed |
+| `npm run site-screenshots` | Retakes the pictures of the homepage, so build first |
+| `npm run social-card` | Redraws the image people see when the link is shared |
+
+If the hill changes, run `site-screenshots`, then `social-card`, then build again.
+
+## The hill
+
+The scene is in `src/scene/`, drawn with [three.js](https://threejs.org).
+`hill-scene.ts` puts everything together, `models.ts` and `gallery-cards.ts` have
+the objects, and `hill.ts` decides where they go on each screen size. There are no
+3D model files. Every object is built from simple shapes in code.
+
+- The hill stays loaded as you move around the site. Opening a page moves the
+  camera to its object, and the page slides in over the hill.
+- The light and dark themes are a real sunset. Clicking the sun switches them too.
+- It only draws while something is moving, so a still hill uses almost no power.
+- Without WebGL 2, or on a very small screen, the site shows a flat homepage with
+  normal links. Without JavaScript, the text and links still work.
+
+The 3D code is about 150 KB compressed and loads separately from the page. After
+each build, `scripts/preload-scene.mjs` adds a link to every page so the browser can
+start downloading it right away.
 
 ## How it's built
 
-The build exports static HTML, CSS, and JavaScript to `out/`, and Vercel serves
-that folder (`vercel.json` runs `npm run build`). It needs Node.js 22.18 or newer,
-since the unit tests and the Thunderstore build step load TypeScript directly.
-Headings use Lora and body text uses Hanken Grotesk, both loaded with `next/font`,
-which downloads them at build time and serves them from the site itself.
+The build writes static HTML, CSS, and JavaScript to `out/`, and Vercel serves that
+folder (`vercel.json` runs `npm run build`). Headings use Lora and body text uses
+Hanken Grotesk. `next/font` downloads both at build time, and the site serves them
+itself.
 
-The build also fixes nested prefetch filenames that Next.js produces on Windows,
-so page navigation keeps working once deployed. On exports with correct filenames
-this step changes nothing. Run `npm run test:export` to check it.
+On Windows, Next.js puts some prefetch files in the wrong folders, which breaks page
+navigation once deployed. The build moves them back, and does nothing if they're
+already right. Run `npm run test:export` to check it.
 
 The site has one server-side piece: `api/thunderstore.mjs`, a Vercel Function that
-fetches the GojoBracken download count for the Projects page, since Thunderstore
-doesn't let browsers on other sites call its API. The build also saves a count
-with `scripts/fetch-thunderstore.mjs`, and `src/content/thunderstore-fallback.json`
-covers the case where Thunderstore is unreachable.
+gets the GojoBracken download count for the Projects page, since Thunderstore
+doesn't let browsers on other sites call its API. The build also saves a count with
+`scripts/fetch-thunderstore.mjs`. If Thunderstore is down, it uses the one in
+`src/content/thunderstore-fallback.json`.
 
 ## Pages and content
 
@@ -27,7 +67,7 @@ Page wording lives in `src/content/`:
 
 | Page | Path | Content |
 | --- | --- | --- |
-| Home | `/` | `home.ts` |
+| Home | `/` | `src/app/page.tsx`, and `home.ts` for the flat version's links |
 | The Good News | `/gospel` | `gospel.ts` |
 | Experience | `/work` | `work.ts` |
 | Projects | `/projects` | `projects.ts` |
@@ -35,19 +75,18 @@ Page wording lives in `src/content/`:
 | Gallery | `/photos` | `gallery.json`, from `npm run photos` |
 | Contact | `/contact` | `contact.ts` |
 
-The navigation and the footer verse are in `site.ts`.
+The menu and the footer verse are in `site.ts`.
 
-Blog posts come from the Medium feed at build time (`npm run blog:fetch`), with
-`src/content/blog-fallback.json` as the offline fallback. A GitHub Action
-(`.github/workflows/refresh-blog.yml`) triggers a Vercel rebuild every day at
-13:00 UTC through the `VERCEL_DEPLOY_HOOK` secret, so new posts appear on their
-own.
+Blog posts come from the Medium feed at build time (`npm run blog:fetch`), or from
+`src/content/blog-fallback.json` if Medium is down. New posts show up on their own,
+since a GitHub Action (`.github/workflows/refresh-blog.yml`) rebuilds the site on
+Vercel every day at 13:00 UTC using the `VERCEL_DEPLOY_HOOK` secret.
 
-The contact form posts to Formspree and opens its response page. The receiving
-email is managed in the Formspree dashboard and isn't in the site source.
+The contact form posts to Formspree and opens its response page. The email it goes
+to is set in the Formspree dashboard, not in this repo.
 
 The resume at `public/resume.pdf` is linked from the Experience page, the Contact
 page, and every footer. It's compiled from `resume/main.tex` with phone and email
-removed. Recompile that source and replace the PDF when updating it, keep the
-private original, and check the PDF's text and link annotations as well as how it
-looks.
+removed. To update it, recompile that file and replace the PDF, but keep the private
+original. Then check the new PDF's text and links for contact info, and make sure it
+still looks right.
