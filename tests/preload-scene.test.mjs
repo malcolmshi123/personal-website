@@ -34,6 +34,7 @@ test("links the chunk with the 3D code before the end of the head, and no other 
     assert.equal(html.match(/<link rel="preload"/g).length, 1);
     assert.match(html, /<link rel="preload"[^>]*href="\/_next\/static\/chunks\/scene\.js"[^>]*\/><\/head>/);
 
+    assert.ok(html.includes('media="not ('));
     for (const query of tinyScreenQuery.split(", ")) {
         assert.ok(html.includes(query), query);
     }
