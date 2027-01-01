@@ -153,7 +153,7 @@ test("images come in sizes close to how they're shown, so the browser never has 
     const home = await readExport("index.html");
     const portrait = home.match(/<div class="greeting-portrait"><img[^>]*>/)[0];
     assert.match(portrait, /srcSet="\/photos\/portrait-160\.webp 160w, \/photos\/portrait-320\.webp 320w, \/photos\/portrait\.webp 400w"/);
-    assert.match(portrait, /sizes="[^"]+"/);
+    assert.match(portrait, /sizes="\(max-width: 760px\) 80px, 200px"/);
     const projects = await readExport("projects.html");
     for (const image of projects.match(/<img[^>]*class="project-image[^"]*"[^>]*>/g)) {
         const src = image.match(/src="\/projects\/([a-z-]+)\.webp"/)[1];

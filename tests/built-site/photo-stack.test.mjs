@@ -53,6 +53,11 @@ test("the stack is a held fan of playing cards, and only the leaving card tilts 
     assertDeclaration(styles, ".greeting-portrait", "border-radius", "6% / 4.3%");
     assertDeclaration(styles, ".greeting-portrait", "height", "calc(var(--greeting-size) * 2)");
     assertDeclaration(styles, ".greeting-portrait", "align-self", "flex-start");
+    const hillPortrait = ":root[data-scene=\"on\"] .greeting-portrait";
+    assertDeclaration(styles, hillPortrait, "height", "calc(var(--greeting-size) * 2.76)");
+    const laptop = "@media (min-width: 761px) and (min-height: 601px) and (orientation: landscape)";
+    assertDeclaration(styles, hillPortrait, "height", "var(--portrait-height)", laptop);
+    assertDeclaration(styles, hillPortrait, "position", "absolute", laptop);
     assertDeclaration(styles, ".greeting-portrait", "margin", /^calc\(var\(--greeting-size\) \* 0\.15\) 0 0$/);
     assertDeclaration(styles, ".photo-stack-card[data-leaving]", "opacity", "0");
     assertDeclaration(styles, ".photo-stack-card[data-slot=1] img", "filter", /^blur\(/);

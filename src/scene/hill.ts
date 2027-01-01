@@ -2,12 +2,14 @@ export type Point3 = readonly [x: number, y: number, z: number];
 type Site = readonly [x: number, z: number];
 type Tree = readonly [x: number, z: number, size: number];
 
+type SunSpot = { x: number; y: number; radius: number };
+
 export type HillLayout = {
     sites: readonly Site[];
     trees: readonly Tree[];
     light: { height: number; distance: number; strength: number };
     sun: { position: Point3; scale: number; travel: number };
-    sunSpot?(width: number): { x: number; y: number; radius: number };
+    sunSpot?(width: number, height: number): SunSpot;
     textSide?: "above" | "left";
     cameraFor(aspect: number): { position: Point3; target: Point3 };
 };
@@ -27,7 +29,37 @@ const wideLayout: HillLayout = {
     },
 };
 
-const portraitRightEdge = 231;
+const contentMaxWidth = 1280;
+const headerHeight = 100;
+
+function pagePadding(width: number): number {
+    return clamp(20, width * 0.05, 72);
+}
+
+function clamp(smallest: number, value: number, biggest: number): number {
+    return Math.max(smallest, Math.min(value, biggest));
+}
+
+function laptopPortraitMiddle(width: number, height: number): number {
+    const description = clamp(18, height * 0.011 + 9, 21);
+    const greeting = clamp(45, Math.min(width * 0.047, height * 0.084, height * 0.215 - 106), 96) + 1.5 * (description - 18);
+    const portraitHeight = greeting * 1.85 + clamp(16, height * 0.02, 24) + description * 2.72;
+    return headerHeight + clamp(4, height * 0.015, 48) + greeting * 0.15 + portraitHeight / 2;
+}
+
+const laptopLayout: HillLayout = {
+    ...wideLayout,
+    sunSpot(width, height) {
+        const rightEdge = (width + Math.min(width, contentMaxWidth)) / 2 - pagePadding(width);
+        const radius = Math.min(65, height * 0.068);
+        const aboveTree = height * 0.352 - radius - 10;
+        return { x: rightEdge - radius, y: Math.min(laptopPortraitMiddle(width, height), aboveTree), radius };
+    },
+};
+
+const phoneGreetingWidth = 159;
+const phonePortraitWidth = 71;
+const phoneMinGap = 17;
 
 const phoneLayout: HillLayout = {
     sites: [[0, -2.2], [-1.9, -0.2], [1.85, 0], [-1.65, 3.1], [0.05, 2.2], [1.65, 3.1]],
@@ -35,8 +67,10 @@ const phoneLayout: HillLayout = {
     light: { height: 4.9, distance: 7.14, strength: 1 },
     sun: { position: [2.65, 4.02, -12.5], scale: 0.89, travel: 7.5 },
     sunSpot(width) {
-        const roomStart = portraitRightEdge;
-        return { x: (roomStart + width) / 2, y: 130, radius: Math.min(34, (width - roomStart) / 2 - 10) };
+        const rightEdge = width - pagePadding(width);
+        const room = rightEdge - pagePadding(width) - phoneGreetingWidth - phonePortraitWidth - 2 * phoneMinGap;
+        const radius = Math.min(32, room / 2);
+        return { x: rightEdge - radius, y: 134, radius };
     },
     textSide: "above",
     cameraFor() {
@@ -69,7 +103,7 @@ export function layoutFor(width: number, height: number): HillLayout {
         return height <= shortPhoneMaxHeight ? shortPhoneLayout : phoneLayout;
     }
 
-    return wideLayout;
+    return width >= height ? laptopLayout : wideLayout;
 }
 
 function naturalHeight(x: number, z: number): number {

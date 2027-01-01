@@ -10,7 +10,7 @@ const shortPhone = layoutFor(390, 664);
 test("phones and wide screens get their own layout, split at the site's 760px breakpoint", () => {
     assert.notEqual(phone, laptop);
     assert.equal(layoutFor(760, 800), phone);
-    assert.equal(layoutFor(761, 800), laptop);
+    assert.equal(layoutFor(761, 760), laptop);
 });
 
 test("the ground is flat under all six objects", () => {
@@ -76,6 +76,27 @@ test("a phone held sideways drops the trees the text would cover and keeps the s
     assert.equal(sideways.light, laptop.light);
     assert.equal(layoutFor(667, 375), sideways);
     assert.equal(layoutFor(320, 568), shortPhone);
+});
+
+test("the sun lines up with the menu's right edge on laptops and phones, and never covers the portrait", () => {
+    for (const [width, height, rightEdge] of [[1440, 810, 1288], [1024, 768, 972.8], [1280, 640, 1216], [1920, 1080, 1528], [390, 740, 370], [360, 640, 340]]) {
+        const sun = layoutFor(width, height).sunSpot(width, height);
+        assert.ok(Math.abs(sun.x + sun.radius - rightEdge) < 0.1, `${width}x${height}`);
+    }
+
+    const sun = layoutFor(360, 640).sunSpot(360, 640);
+    assert.ok(sun.x - sun.radius >= 250 + 2 * 17, `starts at ${sun.x - sun.radius}`);
+    assert.equal(layoutFor(768, 1024).sunSpot, undefined);
+});
+
+test("the sun is level with the portrait on laptops, and above the big tree on short ones", () => {
+    for (const [width, height, portraitMiddle] of [[1920, 1050, 253.7], [1440, 810, 217.5], [1290, 800, 209.7]]) {
+        const sun = layoutFor(width, height).sunSpot(width, height);
+        assert.ok(Math.abs(sun.y - portraitMiddle) < 2, `${Math.round(sun.y)}px on ${width}x${height}`);
+    }
+
+    const sun = layoutFor(1280, 640).sunSpot(1280, 640);
+    assert.ok(sun.y + sun.radius < 640 * 0.35);
 });
 
 test("the sun and moon are past the far edge of the ground, so they set behind the horizon and not into the grass", () => {

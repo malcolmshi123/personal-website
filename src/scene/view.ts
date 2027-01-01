@@ -62,7 +62,7 @@ function lightToward(position: Vector3, camera: PerspectiveCamera, layout: HillL
 }
 
 export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number): SunPlace {
-    const spot = layout.sunSpot?.(width);
+    const spot = layout.sunSpot?.(width, height);
 
     if (!spot) {
         return { ...layout.sun, light: lightToward(new Vector3(...layout.sun.position), camera, layout) };

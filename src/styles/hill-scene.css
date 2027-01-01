@@ -111,9 +111,69 @@
     --portrait-shadow-side: -12px;
 }
 
-@media (min-width: 761px) and (min-height: 601px) and (orientation: landscape) {
+:root[data-scene="on"] .greeting-row {
+    align-items: center;
+    gap: calc(var(--greeting-size) * 0.47);
+}
+
+:root[data-scene="on"] .greeting-portrait {
+    height: calc(var(--greeting-size) * 2.76);
+}
+
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 601px) {
+    :root[data-scene="on"] .home {
+        --greeting-size: 38px;
+    }
+
+    :root[data-scene="on"] .greeting-row {
+        justify-content: space-between;
+        gap: 17px;
+    }
+
+    :root[data-scene="on"] .greeting-row::after {
+        flex: 0 1 64px;
+        content: "";
+    }
+
+    :root[data-scene="on"] .greeting {
+        flex: none;
+    }
+
+    :root[data-scene="on"] .home-hero {
+        padding-top: 4px;
+    }
+
+    :root[data-scene="on"] .greeting-portrait {
+        height: 100px;
+        margin-top: 0;
+    }
+
     :root[data-scene="on"] .home-description {
-        max-width: min(26em, calc(50vw - clamp(20px, 5vw, 72px) - 48px));
+        margin-top: 10px;
+    }
+}
+
+@media (min-width: 761px) and (min-height: 601px) and (orientation: landscape) {
+    :root[data-scene="on"] .home {
+        --description-size: clamp(18px, 1.1svh + 9px, 21px);
+        --greeting-size: calc(clamp(45px, min(4.7vw, 8.4svh, 21.5svh - 106px), 96px) + 1.5 * (var(--description-size) - 18px));
+        --description-gap: clamp(16px, 2svh, 24px);
+        --portrait-height: calc(var(--greeting-size) * 1.85 + var(--description-gap) + var(--description-size) * 2.72);
+        position: relative;
+    }
+
+    :root[data-scene="on"] .home-description {
+        max-width: 16.5em;
+        margin-top: var(--description-gap);
+        font-size: var(--description-size);
+    }
+
+    :root[data-scene="on"] .greeting-portrait {
+        position: absolute;
+        top: calc(clamp(4px, 1.5svh, 48px) + var(--greeting-size) * 0.15);
+        left: calc(75% + (7.3svh - var(--portrait-height) * 5 / 7 - min(13.6svh, 130px)) / 2);
+        height: var(--portrait-height);
+        margin: 0;
     }
 }
 

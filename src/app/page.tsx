@@ -19,7 +19,7 @@ export default function Home() {
                             <img
                                 src="/photos/portrait.webp"
                                 srcSet="/photos/portrait-160.webp 160w, /photos/portrait-320.webp 320w, /photos/portrait.webp 400w"
-                                sizes="(max-width: 760px) 70px, 140px"
+                                sizes="(max-width: 760px) 80px, 200px"
                                 alt="Malcolm smiling in a suit outdoors"
                                 width={400}
                                 height={500}
