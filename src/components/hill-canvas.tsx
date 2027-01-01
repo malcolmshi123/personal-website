@@ -147,7 +147,6 @@ export default function HillCanvas() {
             }
         }
 
-        canvas.addEventListener("webglcontextlost", showList);
         tinyScreen.addEventListener("change", followScreenSize);
         followScreenSize();
         sizeObserver.observe(canvas);
@@ -155,7 +154,6 @@ export default function HillCanvas() {
         fitSceneRef.current = fitScene;
 
         return () => {
-            canvas.removeEventListener("webglcontextlost", showList);
             stop();
         };
     }, []);

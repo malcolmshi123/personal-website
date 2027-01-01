@@ -15,6 +15,7 @@ import {
 import type { Theme } from "@/lib/theme";
 import { groundFarEdge, hillHeight, layoutFor, type HillLayout } from "./hill";
 import { createGalleryCards } from "./gallery-cards";
+import { watchGraphicsLoss } from "./graphics-loss";
 import { easeOut, moveToward } from "./motion";
 import { createObjects, type ObjectSpot } from "./objects";
 import { day, night } from "./palette";
@@ -110,6 +111,10 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     renderer.outputColorSpace = LinearSRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.debug.onShaderError = (gl, _program, vertexShader, fragmentShader) => {
+        if (gl.isContextLost()) {
+            return;
+        }
+
         console.error("A shader in the 3D hill failed to compile.", gl.getShaderInfoLog(vertexShader), gl.getShaderInfoLog(fragmentShader));
         queueMicrotask(onFail);
     };
@@ -215,6 +220,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         }
     }
 
+    const stopWatchingGraphics = watchGraphicsLoss(canvas, document, { onRestore: render, onGiveUp: onFail });
+
     function findSkySpot(viewCamera: PerspectiveCamera, width: number, height: number): SkySpot {
         const center = new Vector3(...sun.position);
         const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(viewCamera.quaternion).add(center);
@@ -312,6 +319,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         },
         dispose() {
             cancelAnimationFrame(frame);
+            stopWatchingGraphics();
             ground.geometry.dispose();
             grass.material.dispose();
             trees.dispose();
