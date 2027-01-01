@@ -10,17 +10,28 @@ function roomForHillQuery() {
     return `not (${tooSmall})`;
 }
 
-async function findSceneChunks(directory) {
-    const chunks = join(directory, "_next", "static", "chunks");
+function findScriptAddress(html) {
+    const match = html.match(/<script src="(\/_next\/static\/[^"?]*\/)[^"/?]+\.js(\?[^"]*)?"/);
+    return match && { folder: match[1], version: match[2] ?? "" };
+}
+
+async function findSceneChunks(directory, folder) {
+    const chunks = join(directory, folder);
     const names = (await readdir(chunks)).filter((name) => name.endsWith(".js"));
     const contents = await Promise.all(names.map((name) => readFile(join(chunks, name), "utf8")));
     return names.filter((_, index) => contents[index].includes(sceneMarker));
 }
 
 export async function preloadScene(directory) {
-    const chunks = await findSceneChunks(directory);
+    const address = findScriptAddress(await readFile(join(directory, "index.html"), "utf8"));
+
+    if (!address) {
+        return 0;
+    }
+
+    const chunks = await findSceneChunks(directory, address.folder);
     const links = chunks
-        .map((name) => `<link rel="preload" as="script" fetchpriority="low" href="/_next/static/chunks/${name}" media="${roomForHillQuery()}"/>`)
+        .map((name) => `<link rel="preload" as="script" fetchpriority="low" href="${address.folder}${name}${address.version}" media="${roomForHillQuery()}"/>`)
         .join("");
     const pages = (await readdir(directory)).filter((name) => name.endsWith(".html"));
 
