@@ -6,8 +6,8 @@ import {
     MathUtils,
     Mesh,
     MeshLambertMaterial,
-    PerspectiveCamera,
     PlaneGeometry,
+    type PerspectiveCamera,
     Scene,
     Vector3,
     WebGLRenderer,
@@ -19,10 +19,11 @@ import { galleryIndex } from "./models";
 import { easeOut, moveToward } from "./motion";
 import { createObjects, type ObjectSpot } from "./objects";
 import { day, night } from "./palette";
+import { applyPose, createCamera, mixPoses, poseForObject, type HillWindow, type Pose } from "./pose";
 import { createSky } from "./sky";
 import { lightAt } from "./sunset";
 import { createTrees } from "./trees";
-import { aimCamera, placeSun, sunRadius, type HillWindow, type PageEdges } from "./view";
+import { placeSun, poseForHill, sunRadius, type PageEdges } from "./view";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
@@ -35,12 +36,13 @@ export type HillSceneOptions = {
     onFail: () => void;
 };
 
+export type OpenPage = { index: number; hillWindow: HillWindow };
+
 export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
     setHover(target: HoverTarget, hovered: boolean): void;
     setHidden(hidden: boolean): void;
-    setPageOpen(open: boolean): void;
-    resize(width: number, height: number, edges: PageEdges, hillWindow?: HillWindow): SceneSpots;
+    show(width: number, height: number, edges: PageEdges, page: OpenPage | null, moveMs: number): SceneSpots;
     dispose(): void;
 };
 
@@ -114,7 +116,9 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     };
 
     const scene = new Scene();
-    const camera = new PerspectiveCamera(38, 1, 0.1, 80);
+    const camera = createCamera();
+    const homeCamera = createCamera();
+    const pageCamera = createCamera();
     const skyLight = new HemisphereLight("#ffffff", "#b0a58c");
     const sunLight = createSunLight();
     const sky = createSky();
@@ -135,6 +139,11 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     let lastFrameTime = 0;
     let isHidden = false;
     let isPageOpen = false;
+    let screen = { width: 1, height: 1 };
+    let fromPose: Pose | null = null;
+    let toPose: Pose | null = null;
+    let moveAmount = 1;
+    let moveDuration = 0;
     let isGalleryHovered = false;
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
@@ -143,7 +152,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         return 1 + hoverGrowth * easeOut(hovers.get(target)?.amount ?? 0);
     }
 
-    function updateLight() {
+    function updateLight(sunOpacity: number) {
         const amount = MathUtils.smoothstep(nightAmount, 0, 1);
         const [x, y, z] = layout.light;
         const light = lightAt(amount, y);
@@ -161,12 +170,23 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         grass.uniforms.slopeShade.value = MathUtils.lerp(dayLight.slopeShade, nightLight.slopeShade, amount) * light.strength;
         grass.uniforms.shadowShade.value = MathUtils.lerp(dayLight.shadowShade, nightLight.shadowShade, amount) * light.strength;
 
-        sky.update(sun, camera, amount, growthOf("sky"));
+        sky.update(sun, camera, amount, growthOf("sky"), sunOpacity);
         renderer.setClearColor(sky.color);
     }
 
+    function currentPose(): Pose | null {
+        return fromPose && toPose ? mixPoses(fromPose, toPose, easeOut(moveAmount)) : null;
+    }
+
     function render() {
-        updateLight();
+        const pose = currentPose();
+
+        if (!pose) {
+            return;
+        }
+
+        applyPose(camera, pose, screen.width, screen.height);
+        updateLight(pose.sunOpacity);
         renderer.render(scene, camera);
     }
 
@@ -174,7 +194,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         const elapsed = time - lastFrameTime;
         lastFrameTime = time;
         nightAmount = moveToward(nightAmount, nightTarget, elapsed, fadeDuration);
-        let settled = galleryCards.advance(elapsed) && nightAmount === nightTarget;
+        moveAmount = moveToward(moveAmount, 1, elapsed, moveDuration);
+        let settled = galleryCards.advance(elapsed) && nightAmount === nightTarget && moveAmount === 1;
 
         for (const [target, hover] of hovers) {
             hover.amount = moveToward(hover.amount, hover.target, elapsed, hoverMs);
@@ -200,11 +221,11 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         galleryCards.setPaused(isHidden || isPageOpen || isGalleryHovered);
     }
 
-    function findSkySpot(width: number, height: number): SkySpot {
+    function findSkySpot(viewCamera: PerspectiveCamera, width: number, height: number): SkySpot {
         const center = new Vector3(...sun.position);
-        const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(camera.quaternion).add(center);
-        center.project(camera);
-        top.project(camera);
+        const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(viewCamera.quaternion).add(center);
+        center.project(viewCamera);
+        top.project(viewCamera);
         return {
             x: (center.x + 1) / 2 * width,
             y: (1 - center.y) / 2 * height,
@@ -248,19 +269,9 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             cancelAnimationFrame(frame);
             frame = 0;
             nightAmount = nightTarget;
+            moveAmount = 1;
         },
-        setPageOpen(open) {
-            isPageOpen = open;
-            isGalleryHovered = false;
-            updateSlideshow();
-
-            for (const hover of hovers.values()) {
-                hover.target = 0;
-            }
-
-            startAnimating();
-        },
-        resize(width, height, edges, hillWindow) {
+        show(width, height, edges, page, moveMs) {
             const nextLayout = layoutFor(width, height);
 
             if (nextLayout !== layout) {
@@ -274,12 +285,44 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
                 objects.place(layout);
             }
 
-            aimCamera(camera, layout, width, height, edges, hillWindow);
-            sun = placeSun(camera, layout, width, height, edges, hillWindow);
+            if (isPageOpen !== (page !== null)) {
+                isPageOpen = page !== null;
+                isGalleryHovered = false;
+                updateSlideshow();
+                hovers.forEach((hover) => {
+                    hover.target = 0;
+                });
+            }
+
+            const homePose = poseForHill(layout, width, height, edges);
+            applyPose(homeCamera, homePose, width, height);
+            sun = placeSun(homeCamera, layout, width, height);
+
+            let nextPose = homePose;
+            if (page) {
+                const hasObject = page.index >= 0;
+                nextPose = hasObject ? poseForObject(objects.findBounds(page.index), page.hillWindow) : poseForHill(layout, width, height, edges, page.hillWindow);
+
+                applyPose(pageCamera, nextPose, width, height);
+                const spot = findSkySpot(pageCamera, width, height);
+                nextPose.sunOpacity = spot.y - spot.radius < edges.header + 8 ? 0 : 1;
+            }
+
+            if (moveMs > 0 && toPose) {
+                fromPose = currentPose();
+                moveAmount = 0;
+                moveDuration = moveMs;
+            } else if (moveAmount === 1) {
+                fromPose = nextPose;
+            }
+
+            toPose = nextPose;
+            screen = { width, height };
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(width, height, false);
             render();
-            return { sky: findSkySpot(width, height), objects: objects.findSpots(camera, width, height) };
+            startAnimating();
+            return { sky: findSkySpot(homeCamera, width, height), objects: objects.findSpots(homeCamera, width, height) };
         },
         dispose() {
             cancelAnimationFrame(frame);

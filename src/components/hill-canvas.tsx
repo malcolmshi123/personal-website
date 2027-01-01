@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type PointerEvent } from "react";
 import { siteNavigation } from "@/content/site";
 import { tinyScreenQuery } from "@/lib/boot-script";
-import { bottomSheetQuery, bottomSheetTop, sheetOpeningMs } from "@/lib/sheet";
+import { bottomSheetQuery, bottomSheetTop, cameraMoveMs, sheetOpeningMs } from "@/lib/sheet";
 import { switchTheme } from "@/lib/switch-theme";
 import { currentTheme, readThemeFadeMs } from "@/lib/theme";
-import type { HillScene, HoverTarget } from "@/scene/hill-scene";
-import type { HillWindow, PageEdges } from "@/scene/view";
+import type { HillScene, HoverTarget, OpenPage } from "@/scene/hill-scene";
+import type { PageEdges } from "@/scene/view";
 
 function findPageEdges(screenHeight: number): PageEdges {
     const text = document.querySelector(".home-description")?.getBoundingClientRect();
@@ -21,13 +21,25 @@ function findPageEdges(screenHeight: number): PageEdges {
     };
 }
 
-function findHillWindow(width: number, height: number): HillWindow | undefined {
-    if (document.querySelector(".home")) {
-        return undefined;
+function findOpenPage(pathname: string, width: number, height: number, top: number): OpenPage | null {
+    if (pathname === "/") {
+        return null;
     }
 
     const isBottomSheet = window.matchMedia(bottomSheetQuery).matches;
-    return isBottomSheet ? { right: width, bottom: height * bottomSheetTop } : { right: width / 2, bottom: height };
+    return {
+        index: siteNavigation.findIndex((page) => page.href === pathname),
+        hillWindow: {
+            left: 0,
+            top,
+            right: isBottomSheet ? width : width / 2,
+            bottom: isBottomSheet ? height * bottomSheetTop : height,
+        },
+    };
+}
+
+function prefersReducedMotion(): boolean {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export default function HillCanvas() {
@@ -36,8 +48,7 @@ export default function HillCanvas() {
     const labelRefs = useRef<(HTMLAnchorElement | null)[]>([]);
     const sceneRef = useRef<HillScene | null>(null);
     const sizeObserverRef = useRef<ResizeObserver | null>(null);
-
-    const fitSceneRef = useRef<(() => void) | null>(null);
+    const fitSceneRef = useRef<((moveMs?: number) => void) | null>(null);
     const pathname = usePathname();
     const lastPathname = useRef(pathname);
     const isHome = pathname === "/";
@@ -72,14 +83,16 @@ export default function HillCanvas() {
             root.dataset.scene = tinyScreen.matches ? "tiny" : "on";
         }
 
-        const fitScene = () => {
+        const fitScene = (moveMs = 0) => {
             const { clientWidth: width, clientHeight: height } = canvas;
 
             if (!sceneRef.current || width === 0 || height === 0) {
                 return;
             }
 
-            const { sky, objects } = sceneRef.current.resize(width, height, findPageEdges(height), findHillWindow(width, height));
+            const edges = findPageEdges(height);
+            const page = findOpenPage(lastPathname.current, width, height, edges.header);
+            const { sky, objects } = sceneRef.current.show(width, height, edges, page, moveMs);
             skyButtonRef.current?.style.setProperty("left", `${sky.x}px`);
             skyButtonRef.current?.style.setProperty("top", `${sky.y}px`);
             skyButtonRef.current?.style.setProperty("width", `${sky.radius * 2}px`);
@@ -121,7 +134,6 @@ export default function HillCanvas() {
                 themeObserver.observe(root, { attributeFilter: ["data-theme"] });
                 target.dataset.ready = "true";
 
-                sceneRef.current.setPageOpen(!document.querySelector(".home"));
                 sceneRef.current.setHidden(target.clientWidth === 0);
                 fitScene();
             } catch {
@@ -150,22 +162,19 @@ export default function HillCanvas() {
             return;
         }
 
-        sceneRef.current?.setPageOpen(!isHome);
-        fitSceneRef.current?.();
+        fitSceneRef.current?.(prefersReducedMotion() ? 0 : cameraMoveMs);
 
         if (isHome) {
             const index = siteNavigation.findIndex((page) => page.href === previous);
             labelRefs.current[index]?.focus({ preventScroll: true });
+        } else if (previous === "/") {
+            document.getElementById("main-content")?.focus({ preventScroll: true });
+        } else {
             return;
         }
 
-        if (previous !== "/") {
-            return;
-        }
-
-        document.getElementById("main-content")?.focus({ preventScroll: true });
-        document.documentElement.dataset.sheet = "opening";
-        const timer = window.setTimeout(() => delete document.documentElement.dataset.sheet, sheetOpeningMs);
+        document.documentElement.dataset.sheet = isHome ? "closing" : "opening";
+        const timer = window.setTimeout(() => delete document.documentElement.dataset.sheet, isHome ? cameraMoveMs : sheetOpeningMs);
         return () => {
             window.clearTimeout(timer);
             delete document.documentElement.dataset.sheet;
@@ -185,7 +194,7 @@ export default function HillCanvas() {
     }, [isHome]);
 
     function grow(target: HoverTarget, hovered: boolean) {
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (!prefersReducedMotion()) {
             sceneRef.current?.setHover(target, hovered);
         }
     }

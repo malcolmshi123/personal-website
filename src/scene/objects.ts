@@ -9,6 +9,7 @@ export type HillObjects = {
     group: Group;
     place(layout: HillLayout): void;
     setGrowth(index: number, growth: number): void;
+    findBounds(index: number): Box3;
     findSpots(camera: Camera, width: number, height: number): ObjectSpot[];
     dispose(): void;
 };
@@ -39,6 +40,8 @@ function findOutline(item: Object3D): Vector3[] {
 export function createObjects(galleryCards: Group): HillObjects {
     const items = createModels(galleryCards);
     const group = new Group().add(...items);
+    let bounds: Box3[] = [];
+    let outlines: Vector3[][] = [];
 
     return {
         group,
@@ -47,14 +50,22 @@ export function createObjects(galleryCards: Group): HillObjects {
                 const [x, z] = layout.sites[index];
                 item.position.set(x, hillHeight(layout, x, z) - 0.03, z);
             });
+            const growths = items.map((item) => item.scale.x);
+            items.forEach((item) => item.scale.setScalar(1));
+            bounds = items.map((item) => new Box3().setFromObject(item));
+            outlines = items.map(findOutline);
+            items.forEach((item, index) => item.scale.setScalar(growths[index]));
         },
         setGrowth(index, growth) {
             items[index].scale.setScalar(growth);
         },
+        findBounds(index) {
+            return bounds[index];
+        },
         findSpots(camera, width, height) {
             return items.map((item, index) => {
                 const base = item.position.clone().project(camera);
-                const corners = findOutline(item).map((corner) => corner.project(camera));
+                const corners = outlines[index].map((corner) => corner.clone().project(camera));
                 const xs = corners.map((corner) => (corner.x + 1) / 2 * width);
                 const ys = corners.map((corner) => (1 - corner.y) / 2 * height);
                 const top = Math.max(...ys) + labelGap * height;

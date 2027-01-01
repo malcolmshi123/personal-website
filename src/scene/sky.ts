@@ -19,7 +19,7 @@ import { sunRadius, type SunPlace } from "./view";
 export type Sky = {
     group: Group;
     color: Color;
-    update(place: SunPlace, camera: Camera, nightAmount: number, growth: number): void;
+    update(place: SunPlace, camera: Camera, nightAmount: number, growth: number, opacity: number): void;
     dispose(): void;
 };
 
@@ -54,8 +54,8 @@ function createStars(): BufferGeometry {
 }
 
 export function createSky(): Sky {
-    const sun = new Mesh(new CircleGeometry(sunRadius, 96), new MeshBasicMaterial({ color: sunColor }));
-    const moon = new Mesh(createCrescent(0.7), new MeshBasicMaterial({ color: moonColor }));
+    const sun = new Mesh(new CircleGeometry(sunRadius, 96), new MeshBasicMaterial({ color: sunColor, transparent: true }));
+    const moon = new Mesh(createCrescent(0.7), new MeshBasicMaterial({ color: moonColor, transparent: true }));
     const stars = new Points(createStars(), new PointsMaterial({ color: starColor, size: 0.07, transparent: true }));
     const group = new Group().add(sun, moon, stars);
     const color = new Color();
@@ -63,7 +63,7 @@ export function createSky(): Sky {
     return {
         group,
         color,
-        update(place, camera, nightAmount, growth) {
+        update(place, camera, nightAmount, growth, opacity) {
             const [x, y, z] = place.position;
             const scale = place.scale * growth;
 
@@ -71,8 +71,10 @@ export function createSky(): Sky {
             moon.position.set(x, y - place.travel * moonDrop(nightAmount), z);
             sun.scale.setScalar(scale);
             moon.scale.setScalar(scale);
-            sun.visible = nightAmount < 1;
-            moon.visible = nightAmount > 0.5;
+            sun.material.opacity = opacity;
+            moon.material.opacity = opacity;
+            sun.visible = nightAmount < 1 && opacity > 0;
+            moon.visible = nightAmount > 0.5 && opacity > 0;
             sun.quaternion.copy(camera.quaternion);
             moon.quaternion.copy(camera.quaternion);
             stars.material.opacity = 0.9 * Math.max(0, nightAmount * 2 - 1);

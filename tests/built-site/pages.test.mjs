@@ -1068,7 +1068,7 @@ test("the sheet is one 80% layer with blur", async () => {
 test("the sheet's numbers match between the CSS and the scene", async () => {
     const styles = await loadBuiltStyles();
     const { bottomSheetQuery, bottomSheetTop, sheetOpeningMs } = await import("../../src/lib/sheet.ts");
-    const body = ":root[data-scene=\"on\"] body:not(:has(.home))";
+    const body = ":root[data-scene=\"on\"] body";
 
     assertDeclaration(styles, body, "--sheet-top", `${bottomSheetTop * 100}svh`, `@media ${bottomSheetQuery}`);
     assert.match(styles.value(":root[data-sheet=\"opening\"] body::before", "animation"), new RegExp(`\\b${sheetOpeningMs}ms`));

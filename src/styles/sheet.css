@@ -2,12 +2,13 @@
     display: none;
 }
 
-:root[data-scene="on"] body:not(:has(.home)) {
+:root[data-scene="on"] body {
     --sheet-padding: clamp(20px, 3vw, 48px);
     position: relative;
 }
 
-:root[data-scene="on"] body:not(:has(.home))::before {
+:root[data-scene="on"] body:not(:has(.home))::before,
+:root[data-scene="on"][data-sheet="closing"] body::before {
     position: fixed;
     inset: 0 0 0 50%;
     z-index: -1;
@@ -22,8 +23,12 @@
     z-index: 2;
 }
 
+:root[data-scene="on"] body:not(:has(.home)) .menu-toggle {
+    background: var(--sky);
+}
+
 :root[data-scene="on"] body:not(:has(.home)) :is(.main-content, .site-footer, .sheet-close) {
-    --brick: var(--ground-link);
+    --brick: color-mix(in srgb, var(--ground-link) 78%, var(--heading));
     --ink-soft: var(--ground-soft);
 }
 
@@ -112,12 +117,33 @@
     }
 }
 
+:root[data-sheet="closing"] body::before {
+    animation: sheet-out 320ms var(--ease-out) forwards;
+}
+
+:root[data-sheet="closing"] :is(.home-hero, .hill-labels) {
+    animation: home-return 400ms ease 450ms backwards;
+}
+
+@keyframes sheet-out {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes home-return {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (orientation: portrait) and (max-width: 1024px) {
-    :root[data-scene="on"] body:not(:has(.home)) {
+    :root[data-scene="on"] body {
         --sheet-top: 36svh;
     }
 
-    :root[data-scene="on"] body:not(:has(.home))::before {
+    :root[data-scene="on"] body:not(:has(.home))::before,
+    :root[data-scene="on"][data-sheet="closing"] body::before {
         position: absolute;
         inset: var(--sheet-top) 0 0;
         border-radius: 14px 14px 0 0;
@@ -159,6 +185,16 @@
         from {
             transform: translateY(64svh);
         }
+    }
+
+    @keyframes sheet-out-below {
+        to {
+            transform: translateY(64svh);
+        }
+    }
+
+    :root[data-sheet="closing"] body::before {
+        animation-name: sheet-out-below;
     }
 
     :root[data-sheet="opening"] body::before,

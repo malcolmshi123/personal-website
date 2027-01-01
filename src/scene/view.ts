@@ -1,10 +1,9 @@
 import { Vector3, type PerspectiveCamera } from "three";
 import { fitFrame } from "./frame";
 import { groundFarEdge, hillHeight, type HillLayout, type Point3 } from "./hill";
+import { applyPose, createCamera, type HillWindow, type Pose } from "./pose";
 
 export type PageEdges = { header: number; textBottom: number; textRight: number; footer: number };
-
-export type HillWindow = { right: number; bottom: number };
 
 export type SunPlace = { position: Point3; scale: number; travel: number };
 
@@ -15,7 +14,6 @@ export const labelGap = 0.02;
 const labelHeight = 50;
 const halfLabelWidth = 60;
 const gap = 14;
-const windowMargin = 32;
 
 function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, height: number) {
     const projected = point.clone().project(camera);
@@ -26,14 +24,12 @@ export function labelAnchor(layout: HillLayout, [x, z]: readonly [number, number
     return new Vector3(x, hillHeight(layout, x, z) - 0.11, z + 0.35);
 }
 
-export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number, edges: PageEdges, hillWindow?: HillWindow) {
+export function poseForHill(layout: HillLayout, width: number, height: number, edges: PageEdges, hillWindow?: HillWindow): Pose {
     const view = layout.cameraFor(width / height);
-    camera.clearViewOffset();
-    camera.aspect = width / height;
-    camera.position.set(...view.position);
-    camera.lookAt(...view.target);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    const position = new Vector3(...view.position);
+    const target = new Vector3(...view.target);
+    const camera = createCamera();
+    applyPose(camera, { position, target, picture: { left: 0, top: 0, width, height }, sunOpacity: 1 }, width, height);
 
     const [peakX, peakZ] = layout.sites[0];
     const crossTop = new Vector3(peakX, hillHeight(layout, peakX, peakZ) + crossHeight, peakZ);
@@ -44,34 +40,24 @@ export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: 
         top: toScreen(camera, crossTop, width, height).y,
         bottom: Math.max(...labels.map((label) => label.y)) + labelGap * height + labelHeight,
     };
-    const openRoom = {
+    const room = hillWindow ?? {
         left: layout.textSide === "left" ? edges.textRight + gap : 0,
         right: width,
         top: (layout.textSide === "above" ? edges.textBottom : edges.header) + gap,
         bottom: edges.footer,
     };
-    const room = hillWindow 
-        ? { left: windowMargin, right: hillWindow.right - windowMargin, top: edges.header + gap, bottom: hillWindow.bottom - gap }
-        : openRoom;
     const frame = fitFrame(scene, room, width);
-    camera.setViewOffset(width * frame.scale, height * frame.scale, frame.offsetX, frame.offsetY, width, height);
+
+    return {
+        position,
+        target,
+        picture: { left: -frame.offsetX, top: -frame.offsetY, width: width * frame.scale, height: height * frame.scale },
+        sunOpacity: 1,
+    };
 }
 
-function findSunSpot(layout: HillLayout, width: number, edges: PageEdges, hillWindow?: HillWindow) {
-    if (!hillWindow) {
-        return layout.sunSpot?.(width);
-    }
-
-    if (hillWindow.right === width) {
-        const radius = hillWindow.bottom * 0.055;
-        return { x: width * 0.7, y: edges.header + 16 + radius, radius };
-    }
-
-    return undefined;
-}
-
-export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number, edges: PageEdges, hillWindow?: HillWindow): SunPlace {
-    const spot = findSunSpot(layout, width, edges, hillWindow);
+export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number): SunPlace {
+    const spot = layout.sunSpot?.(width);
 
     if (!spot) {
         return layout.sun;
