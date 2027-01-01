@@ -78,7 +78,9 @@
     bottom: 20px;
     left: clamp(20px, 5vw, 72px);
     z-index: 1;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 10px 0;
     color: var(--heading);
     font-size: 16px;

@@ -1069,12 +1069,12 @@ test("every page except the homepage has a link back to the hill, hidden unless 
 
     for (const page of pages) {
         const html = await readExport(page);
-        const link = html.match(/<a class="sheet-close" href="\/">Back to the hill<\/a>/);
+        const link = html.match(/<a class="sheet-close" href="\/"><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>Back<\/a>/);
 
         assert.equal(link !== null, page !== "index.html", page);
     }
     assertDeclaration(styles, ".sheet-close", "display", "none");
-    assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.home)) .sheet-close", "display", "block");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.home)) .sheet-close", "display", "flex");
 });
 
 test("every page starts downloading the 3D code right away, except on tiny screens", async () => {
