@@ -953,7 +953,7 @@ test("the homepage ships its links and an empty canvas, and the 3D hill only sho
     assert.match(html, /<canvas class="hill-canvas" aria-hidden="true"><\/canvas>/);
     assert.doesNotMatch(html, /data-scene="on"/);
     assertDeclaration(styles, ".hill-canvas", "display", "none");
-    assertDeclaration(styles, ":root[data-scene=\"on\"] body:has(.home) .hill-canvas", "display", "block");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] .hill-canvas", "display", "block");
     assertDeclaration(styles, ":root[data-scene=\"on\"] .home-ground", "display", "none");
 });
 
@@ -1042,4 +1042,34 @@ test("the hill's canvas is on every page so it stays loaded, but its links are o
         assert.equal(html.includes('class="hill-labels"'), page === "index.html", page);
         assert.equal(html.includes('class="sky-button"'), page === "index.html", page);
     }
+});
+
+test("every page except the homepage has a link back to the hill, hidden unless the hill is on", async () => {
+    const styles = await loadBuiltStyles();
+
+    for (const page of pages) {
+        const html = await readExport(page);
+        const link = html.match(/<a class="sheet-close" href="\/">Back to the hill<\/a>/);
+
+        assert.equal(link !== null, page !== "index.html", page);
+    }
+    assertDeclaration(styles, ".sheet-close", "display", "none");
+    assertDeclaration(styles, ":root[data-scene=\"on\"] body:not(:has(.home)) .sheet-close", "display", "block");
+});
+
+test("the sheet is one 80% layer with blur", async () => {
+    const styles = await loadBuiltStyles();
+    const sheet = ":root[data-scene=\"on\"] body:not(:has(.home))::before";
+
+    assertDeclaration(styles, sheet, "backdrop-filter", "blur(14px)");
+    assert.match(styles.value(sheet, "background"), /var\(--sky\) 80%/);
+});
+
+test("the sheet's numbers match between the CSS and the scene", async () => {
+    const styles = await loadBuiltStyles();
+    const { bottomSheetQuery, bottomSheetTop, sheetOpeningMs } = await import("../../src/lib/sheet.ts");
+    const body = ":root[data-scene=\"on\"] body:not(:has(.home))";
+
+    assertDeclaration(styles, body, "--sheet-top", `${bottomSheetTop * 100}svh`, `@media ${bottomSheetQuery}`);
+    assert.match(styles.value(":root[data-sheet=\"opening\"] body::before", "animation"), new RegExp(`\\b${sheetOpeningMs}ms`));
 });

@@ -4,10 +4,10 @@
     display: none;
 }
 
-:root[data-scene="on"] body:has(.home) .hill-canvas {
+:root[data-scene="on"] .hill-canvas {
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     display: block;
     width: 100%;
     height: 100%;
@@ -15,7 +15,7 @@
     transition: opacity 600ms var(--ease-out);
 }
 
-:root[data-scene="on"] body:has(.home) .hill-canvas[data-ready] {
+:root[data-scene="on"] .hill-canvas[data-ready] {
     opacity: 1;
 }
 
@@ -160,13 +160,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root[data-scene="on"]:has(.home) {
+    :root[data-scene="on"] {
         --theme-fade: 1500ms ease;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root[data-scene="on"] body:has(.home) .hill-canvas {
+    :root[data-scene="on"] .hill-canvas {
         transition: none;
     }
 }

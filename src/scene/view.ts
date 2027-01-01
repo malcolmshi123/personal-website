@@ -4,6 +4,8 @@ import { groundFarEdge, hillHeight, type HillLayout, type Point3 } from "./hill"
 
 export type PageEdges = { header: number; textBottom: number; textRight: number; footer: number };
 
+export type HillWindow = { right: number; bottom: number };
+
 export type SunPlace = { position: Point3; scale: number; travel: number };
 
 export const sunRadius = 0.85;
@@ -13,6 +15,7 @@ export const labelGap = 0.02;
 const labelHeight = 50;
 const halfLabelWidth = 60;
 const gap = 14;
+const windowMargin = 32;
 
 function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, height: number) {
     const projected = point.clone().project(camera);
@@ -23,7 +26,7 @@ export function labelAnchor(layout: HillLayout, [x, z]: readonly [number, number
     return new Vector3(x, hillHeight(layout, x, z) - 0.11, z + 0.35);
 }
 
-export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number, edges: PageEdges) {
+export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number, edges: PageEdges, hillWindow?: HillWindow) {
     const view = layout.cameraFor(width / height);
     camera.clearViewOffset();
     camera.aspect = width / height;
@@ -41,22 +44,39 @@ export function aimCamera(camera: PerspectiveCamera, layout: HillLayout, width: 
         top: toScreen(camera, crossTop, width, height).y,
         bottom: Math.max(...labels.map((label) => label.y)) + labelGap * height + labelHeight,
     };
-    const room = {
+    const openRoom = {
         left: layout.textSide === "left" ? edges.textRight + gap : 0,
         right: width,
         top: (layout.textSide === "above" ? edges.textBottom : edges.header) + gap,
         bottom: edges.footer,
     };
+    const room = hillWindow 
+        ? { left: windowMargin, right: hillWindow.right - windowMargin, top: edges.header + gap, bottom: hillWindow.bottom - gap }
+        : openRoom;
     const frame = fitFrame(scene, room, width);
     camera.setViewOffset(width * frame.scale, height * frame.scale, frame.offsetX, frame.offsetY, width, height);
 }
 
-export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number): SunPlace {
-    if (!layout.sunSpot) {
+function findSunSpot(layout: HillLayout, width: number, edges: PageEdges, hillWindow?: HillWindow) {
+    if (!hillWindow) {
+        return layout.sunSpot?.(width);
+    }
+
+    if (hillWindow.right === width) {
+        const radius = hillWindow.bottom * 0.055;
+        return { x: width * 0.7, y: edges.header + 16 + radius, radius };
+    }
+
+    return undefined;
+}
+
+export function placeSun(camera: PerspectiveCamera, layout: HillLayout, width: number, height: number, edges: PageEdges, hillWindow?: HillWindow): SunPlace {
+    const spot = findSunSpot(layout, width, edges, hillWindow);
+
+    if (!spot) {
         return layout.sun;
     }
 
-    const spot = layout.sunSpot(width);
     const direction = new Vector3(spot.x / width * 2 - 1, 1 - spot.y / height * 2, 0.5).unproject(camera).sub(camera.position);
     const position = direction.multiplyScalar((sunDistance - camera.position.z) / direction.z).add(camera.position);
     const pixelsPerUnit = toScreen(camera, position, width, height).y - toScreen(camera, position.clone().add(new Vector3(0, 1, 0)), width, height).y;

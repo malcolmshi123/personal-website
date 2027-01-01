@@ -22,7 +22,7 @@ import { day, night } from "./palette";
 import { createSky } from "./sky";
 import { lightAt } from "./sunset";
 import { createTrees } from "./trees";
-import { aimCamera, placeSun, sunRadius, type PageEdges } from "./view";
+import { aimCamera, placeSun, sunRadius, type HillWindow, type PageEdges } from "./view";
 
 export type SkySpot = { x: number; y: number; radius: number };
 
@@ -39,7 +39,8 @@ export type HillScene = {
     setTheme(theme: Theme, fadeMs: number): void;
     setHover(target: HoverTarget, hovered: boolean): void;
     setHidden(hidden: boolean): void;
-    resize(width: number, height: number, edges: PageEdges): SceneSpots;
+    setPageOpen(open: boolean): void;
+    resize(width: number, height: number, edges: PageEdges, hillWindow?: HillWindow): SceneSpots;
     dispose(): void;
 };
 
@@ -133,6 +134,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
     let frame = 0;
     let lastFrameTime = 0;
     let isHidden = false;
+    let isPageOpen = false;
+    let isGalleryHovered = false;
     let fadeDuration = 0;
     const hovers = new Map<HoverTarget, { amount: number; target: number }>();
 
@@ -193,6 +196,10 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         }
     }
 
+    function updateSlideshow() {
+        galleryCards.setPaused(isHidden || isPageOpen || isGalleryHovered);
+    }
+
     function findSkySpot(width: number, height: number): SkySpot {
         const center = new Vector3(...sun.position);
         const top = new Vector3(0, sunRadius * sun.scale, 0).applyQuaternion(camera.quaternion).add(center);
@@ -218,7 +225,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
         },
         setHover(target, hovered) {
             if (target === galleryIndex) {
-                galleryCards.setPaused(hovered);
+                isGalleryHovered = hovered;
+                updateSlideshow();
             }
 
             hovers.set(target, { amount: hovers.get(target)?.amount ?? 0, target: hovered ? 1 : 0 });
@@ -230,7 +238,7 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             }
 
             isHidden = hidden;
-            galleryCards.setPaused(hidden);
+            updateSlideshow();
 
             if (!hidden) {
                 startAnimating();
@@ -240,17 +248,19 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
             cancelAnimationFrame(frame);
             frame = 0;
             nightAmount = nightTarget;
-
-            for (const [target, hover] of hovers) {
-                hover.amount = 0;
-                hover.target = 0;
-
-                if (target !== "sky") {
-                    objects.setGrowth(target, 1);
-                }
-            }
         },
-        resize(width, height, edges) {
+        setPageOpen(open) {
+            isPageOpen = open;
+            isGalleryHovered = false;
+            updateSlideshow();
+
+            for (const hover of hovers.values()) {
+                hover.target = 0;
+            }
+
+            startAnimating();
+        },
+        resize(width, height, edges, hillWindow) {
             const nextLayout = layoutFor(width, height);
 
             if (nextLayout !== layout) {
@@ -264,8 +274,8 @@ export function createHillScene(canvas: HTMLCanvasElement, { theme, onFail }: Hi
                 objects.place(layout);
             }
 
-            aimCamera(camera, layout, width, height, edges);
-            sun = placeSun(camera, layout, width, height);
+            aimCamera(camera, layout, width, height, edges, hillWindow);
+            sun = placeSun(camera, layout, width, height, edges, hillWindow);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(width, height, false);
             render();

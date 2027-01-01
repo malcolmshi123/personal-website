@@ -3,6 +3,7 @@ import { Hanken_Grotesk, Lora } from "next/font/google";
 import type { ReactNode } from "react";
 import HillCanvas from "@/components/hill-canvas";
 import SiteFooter from "@/components/site-footer";
+import SheetClose from "@/components/sheet-close";
 import SiteHeader from "@/components/site-header";
 import { bootScript } from "@/lib/boot-script";
 import { createPageMetadata, siteDescription, siteUrl } from "@/lib/site-metadata";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <a className="skip-link" href="#main-content">Skip to content</a>
                 <div className="site-shell">
                     <SiteHeader />
+                    <SheetClose />
                     <main id="main-content" className="main-content" tabIndex={-1}>
                         {children}
                     </main>
