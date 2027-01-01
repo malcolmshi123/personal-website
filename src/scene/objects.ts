@@ -1,7 +1,6 @@
-import { Box3, Group, Mesh, MeshLambertMaterial, Vector3, type Camera, type Object3D } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { Box3, Group, Mesh, Vector3, type Camera, type Object3D } from "three";
 import { hillHeight, type HillLayout } from "./hill";
-import { woodColor } from "./palette";
+import { models } from "./models";
 import { labelGap } from "./view";
 
 export type ObjectSpot = { x: number; y: number; width: number; height: number };
@@ -13,25 +12,6 @@ export type HillObjects = {
     findSpots(camera: Camera, width: number, height: number): ObjectSpot[];
     dispose(): void;
 };
-
-type Size = readonly [width: number, height: number, depth: number];
-
-function createBeam(size: Size, material: MeshLambertMaterial): Mesh {
-    const beam = new Mesh(new RoundedBoxGeometry(...size, 4, 0.045), material);
-    beam.castShadow = true;
-    return beam;
-}
-
-function createCross(): Group {
-    const wood = new MeshLambertMaterial({ color: woodColor });
-    const post = createBeam([0.18, 2.2, 0.16], wood);
-    const bar = createBeam([1.3, 0.18, 0.13], wood);
-    post.position.y = 1.1;
-    bar.position.y = 1.62;
-    return new Group().add(post, bar);
-}
-
-const models = [createCross];
 
 function disposeMesh(object: Object3D) {
     if (object instanceof Mesh) {

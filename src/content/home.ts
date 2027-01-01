@@ -13,7 +13,7 @@ type FeaturedLink = HomeLink & {
     actionContext?: string;
 };
 
-export const hillPages = siteNavigation.slice(0, 1);
+export const hillPages = siteNavigation.slice(0, 2);
 
 export const featuredLinks: FeaturedLink[] = [
     {

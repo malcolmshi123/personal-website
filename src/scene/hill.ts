@@ -70,7 +70,7 @@ export function hillHeight(layout: HillLayout, x: number, z: number): number {
     let height = naturalHeight(x, z);
 
     for (const [siteX, siteZ] of layout.sites.slice(1)) {
-        const closeness = smoothstep((1.25 - Math.hypot(x - siteX, z - siteZ)) / 0.75);
+        const closeness = smoothstep((1.45 - Math.hypot(x - siteX, z - siteZ)) / 0.7);
         height += (naturalHeight(siteX, siteZ) - height) * closeness;
     }
 
