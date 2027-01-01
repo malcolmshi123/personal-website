@@ -8,13 +8,13 @@ import sharp from "sharp";
 import { projectWidths, writeSizes } from "./build-image-sizes.mjs";
 import { findBrowser } from "./browser.mjs";
 
-const width = 1280;
-const height = 720;
 const dealSeed = 7;
 const shots = [
-    { theme: "light", output: "public/projects/personal-website.webp" },
-    { theme: "dark", output: "public/projects/personal-website-dark.webp" },
+    { theme: "light", width: 1280, height: 720, output: "public/projects/personal-website.webp", sizes: projectWidths },
+    { theme: "dark", width: 1280, height: 720, output: "public/projects/personal-website-dark.webp", sizes: projectWidths },
+    { theme: "light", width: 1200, height: 630, outputWidth: 1600, output: "assets/social-hill.webp", hide: ".site-header, .home, .hill-labels, .site-footer" },
 ];
+const hillTimeoutMs = 20000;
 const mimeTypes = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript",
@@ -63,7 +63,7 @@ function serve(root) {
 function launchBrowser(profile) {
     const browser = spawn(findBrowser(), [
         "--headless=new",
-        "--disable-gpu",
+        "--enable-unsafe-swiftshader",
         "--hide-scrollbars",
         "--remote-debugging-port=0",
         `--user-data-dir=${profile}`,
@@ -121,7 +121,20 @@ async function openPage(debuggerUrl) {
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-async function capture(page, url, theme, output) {
+async function waitForHill(page) {
+    for (let waited = 0; waited < hillTimeoutMs; waited += 250) {
+        const { result } = await page.send("Runtime.evaluate", { expression: "document.querySelector('.hill-canvas[data-ready]') !== null" });
+
+        if (result.value) {
+            return;
+        }
+        await pause(250);
+    }
+    throw new Error("The 3D hill didn't load, so the screenshots would be wrong.");
+}
+
+async function capture(page, url, { theme, width, height, outputWidth = width, output, sizes, hide }) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
     await page.send("Emulation.setEmulatedMedia", {
         features: [
             { name: "prefers-color-scheme", value: theme },
@@ -131,16 +144,22 @@ async function capture(page, url, theme, output) {
     const loaded = page.once("Page.loadEventFired");
     await page.send("Page.navigate", { url });
     await loaded;
-    await pause(1000);
-    await page.send("Runtime.evaluate", {
-        expression: "Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode().catch(() => {}))])",
-        awaitPromise: true,
-    });
-    await pause(300);
+    await waitForHill(page);
+    await pause(1500);
+    await page.send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
+
+    if (hide) {
+        await page.send("Runtime.evaluate", { expression: `document.querySelectorAll("${hide}").forEach((part) => { part.style.visibility = "hidden"; })` });
+        await pause(300);
+    }
+
     const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-    await sharp(Buffer.from(data, "base64")).resize({ width }).webp({ quality: 82 }).toFile(output);
+    await sharp(Buffer.from(data, "base64")).resize({ width: outputWidth }).webp({ quality: 82 }).toFile(output);
     console.log(`Wrote ${output} (${theme}).`);
-    await writeSizes(output, projectWidths);
+
+    if (sizes) {
+        await writeSizes(output, sizes);
+    }
 }
 
 async function main() {
@@ -154,13 +173,12 @@ async function main() {
     try {
         const page = await openPage(debuggerUrl);
         await page.send("Page.enable");
-        await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
         await page.send("Page.addScriptToEvaluateOnNewDocument", {
             source: `(() => { let state = ${dealSeed} >>> 0; Math.random = () => { state = (state + 0x6d2b79f5) >>> 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`,
         });
         const url = `http://127.0.0.1:${server.address().port}/`;
-        for (const { theme, output } of shots) {
-            await capture(page, url, theme, output);
+        for (const shot of shots) {
+            await capture(page, url, shot);
         }
         page.close();
     } finally {

@@ -27,9 +27,8 @@ test("the card uses the light theme's colors", () => {
 
     assert.match(rule("body"), new RegExp(`background: ${token("sky")};`));
     assert.match(rule("body"), new RegExp(`color: ${token("heading")};`));
-    assert.match(rule(".sun"), new RegExp(`background: ${token("brick")};`));
     assert.match(rule(".name span"), new RegExp(`color: ${token("brick")};`));
     assert.match(rule(".url"), new RegExp(`color: ${token("ink-soft")};`));
     assert.doesNotMatch(card, /class="line"|a bit about/);
-    assert.match(card, new RegExp(`<path [^>]*fill="${token("ground")}"`));
+    assert.match(card, /<img class="hill" src="\{\{image:social-hill\.webp\}\}"/);
 });

@@ -903,7 +903,7 @@ test("the homepage photo cards sit still when idle", async () => {
 
 test("link previews use the current card and describe it", async () => {
     const html = await readExport("index.html");
-    assert.match(html, /<meta property="og:image:alt" content="Malcolm Shi and malcolmshi\.ca beside his portrait\."/);
+    assert.match(html, /<meta property="og:image:alt" content="Malcolm Shi and malcolmshi\.ca above a green hill with a cross on top\."/);
     assert.doesNotMatch(html, /Faith, engineering, writing, and photography/);
     const card = await readFile(new URL("../../out/social-card.png", import.meta.url));
     assert.equal(card.readUInt32BE(16), 1200);

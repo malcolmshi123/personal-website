@@ -17,7 +17,7 @@ export function createPageMetadata(title: string, description: string, path: str
         url: `/social-card.png?v=${socialCardVersion}`,
         width: 1200,
         height: 630,
-        alt: "Malcolm Shi and malcolmshi.ca beside his portrait.",
+        alt: "Malcolm Shi and malcolmshi.ca above a green hill with a cross on top.",
     };
 
     return {
