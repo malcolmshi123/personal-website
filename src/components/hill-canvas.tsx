@@ -153,9 +153,7 @@ export default function HillCanvas() {
         sizeObserverRef.current = sizeObserver;
         fitSceneRef.current = fitScene;
 
-        return () => {
-            stop();
-        };
+        return stop;
     }, []);
 
     useLayoutEffect(() => {

@@ -20,7 +20,7 @@ function toScreen(camera: PerspectiveCamera, point: Vector3, width: number, heig
     return { x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height };
 }
 
-export function labelAnchor(layout: HillLayout, [x, z]: readonly [number, number]): Vector3 {
+function labelAnchor(layout: HillLayout, [x, z]: readonly [number, number]): Vector3 {
     return new Vector3(x, hillHeight(layout, x, z) - 0.11, z + 0.35);
 }
 
