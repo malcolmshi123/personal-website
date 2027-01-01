@@ -13,8 +13,8 @@ export function currentTheme(): Theme {
     return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
-export const themeStorageKey = "theme";
-export const toggleSeenKey = "theme-toggled";
+const themeStorageKey = "theme";
+const toggleSeenKey = "theme-toggled";
 export const darkFaviconHref = "/icon-dark.svg";
 
 export function nextTheme(current: Theme): Theme {

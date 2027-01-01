@@ -26,6 +26,21 @@ npm run dev
 
 If the hill changes, run `site-screenshots`, then `social-card`, then build again.
 
+## Where things are
+
+| Folder | What's in it |
+| --- | --- |
+| `src/app/` | The pages |
+| `src/components/` | The parts pages are made of, like the header and the photo viewer |
+| `src/content/` | The wording, links and photo list |
+| `src/scene/` | The 3D hill |
+| `src/styles/` | The CSS, one file per part of the site |
+| `src/lib/` | Small helpers, like the theme switch |
+| `api/` | The download count for the Projects page |
+| `scripts/` | Build steps, and the commands above |
+| `tests/` | Unit tests. `tests/built-site/` checks the built pages, one file per page or topic |
+| `assets/`, `resume/` | Sources for the link preview image and the resume |
+
 ## The hill
 
 The scene is in `src/scene/`, drawn with [three.js](https://threejs.org).
@@ -53,7 +68,7 @@ itself.
 
 On Windows, Next.js puts some prefetch files in the wrong folders, which breaks page
 navigation once deployed. The build moves them back, and does nothing if they're
-already right. Run `npm run test:export` to check it.
+already right. `npm test` checks it.
 
 The site has one server-side piece: `api/thunderstore.mjs`, a Vercel Function that
 gets the GojoBracken download count for the Projects page, since Thunderstore

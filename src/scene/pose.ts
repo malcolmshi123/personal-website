@@ -9,7 +9,7 @@ export type Pose = {
 
 export type HillWindow = { left: number; top: number; right: number; bottom: number };
 
-export const fieldOfView = 38;
+const fieldOfView = 38;
 const fill = { across: 0.66, down: 0.56 };
 const rise = 0.3;
 
