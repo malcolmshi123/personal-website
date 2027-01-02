@@ -60,7 +60,7 @@ export default function ContactForm() {
                 </label>
                 <input className="contact-trap" name="_gotcha" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 <button type="submit" disabled={status === "sending"}>
-                    {status === "sending" ? "Sending…" : "Send message"}
+                    {status === "sending" ? "Sending…" : "Send"}
                 </button>
                 <p className="contact-status" role="status" aria-live="polite">
                     {statusMessages[status] && <span key={status} className="contact-status-message">{statusMessages[status]}</span>}

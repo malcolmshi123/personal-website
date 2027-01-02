@@ -13,7 +13,7 @@ test("the about page is gone from the export and the navigation", async () => {
 });
 
 test("page introductions use the new wording", async () => {
-    assert.match(await readExport("projects.html"), /class="introduction">LLM inference benchmarks, a Lethal Company mod, and this site\.</);
+    assert.match(await readExport("projects.html"), /class="introduction">What I’ve built so far!</);
     assert.match(await readExport("blog.html"), /class="introduction">I post on Medium!</);
     assert.match(await readExport("contact.html"), /class="introduction">Let’s get in touch!</);
 });

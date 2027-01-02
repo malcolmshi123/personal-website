@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readExport } from "./helpers.mjs";
+import { loadBuiltStyles } from "./built-css.mjs";
+import { assertDeclaration, readExport } from "./helpers.mjs";
 
 test("the contact page lists LinkedIn, GitHub, and the resume with icons", async () => {
     const html = await readExport("contact.html");
@@ -20,4 +21,18 @@ test("the contact form posts to Formspree with a spam trap and a status line", a
     assert.match(form, /<input(?=[^>]*name="_gotcha")(?=[^>]*tabindex="-1")[^>]*>/);
     assert.match(form, /<p class="contact-status" role="status" aria-live="polite"><\/p>/);
     assert.doesNotMatch(form, /disabled=""/);
+});
+
+test("the send button is as tall as the name and email fields on every screen size", async () => {
+    const html = await readExport("contact.html");
+    const styles = await loadBuiltStyles();
+    const button = ".contact-form button";
+
+    assert.match(html, /<button type="submit">Send<\/button>/);
+    assertDeclaration(styles, button, "font-size", "16px");
+    assertDeclaration(styles, button, "line-height", "1.6");
+    assertDeclaration(styles, button, "padding", "12px 24px");
+    assertDeclaration(styles, button, "border-radius", "10px");
+    assertDeclaration(styles, button, "border", /^1px /);
+    assert.ok(!styles.declarations.some((item) => item.selector === button && item.within));
 });

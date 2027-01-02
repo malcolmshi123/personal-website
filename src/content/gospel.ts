@@ -128,9 +128,9 @@ export const gospelSections: GospelSection[] = [
         heading: "Come to Jesus",
         paragraphs: [
             "John 3:16 sums up the gospel: God loved the world so much that He gave His only Son, Jesus Christ, so that whoever believes in Him will have eternal life.",
-            "If you don’t know Jesus as Lord and Savior, I invite you to come to Him. Turn away from your sin, put your faith in Christ, and receive the life He offers.",
+            "If you don’t know Jesus as Lord and Savior, I invite you to come to Him. You don’t need to have everything figured out before taking this step. Turn away from your sin, put your faith in Christ, and receive the life He offers.",
             [
-                "You don’t need to have every question answered before taking this step. If you have any, find a local church or ask me ",
+                "If you have questions, I encourage you to seek out a local church or ask me ",
                 { text: "here", href: "/contact" },
                 "!",
             ],

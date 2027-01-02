@@ -87,13 +87,13 @@ test("the homepage band lists Projects to the right of Experience", async () => 
     assertDeclaration(styles, ".home-entries", "grid-template-columns", "repeat(3, minmax(0, 1fr))");
 });
 
-test("homepage entries reuse each page's own intro, and only Projects mentions LLM inference", async () => {
+test("homepage entries reuse each page's own intro, and none of them lists the projects", async () => {
     const home = await readExport("index.html");
     const experience = "GPU performance and graphics at Huawei, plus earlier work in web apps, security, and testing.";
     assert.match(await readExport("work.html"), new RegExp(`class="introduction">${experience}<`));
     assert.match(home, new RegExp(`<h3>Experience</h3><p>${experience}</p>`));
-    assert.match(home, /<h3>Projects<\/h3><p>LLM inference benchmarks, a Lethal Company mod, and this site\.<\/p>/);
-    assert.equal(home.split("<h3>").filter((entry) => entry.includes("LLM inference")).length, 1);
+    assert.match(home, /<h3>Projects<\/h3><p>What I’ve built so far!<\/p>/);
+    assert.equal(home.split("<h3>").filter((entry) => entry.includes("LLM inference")).length, 0);
 });
 
 test("the homepage band text scales with the screen height so three columns still fit one screen", async () => {

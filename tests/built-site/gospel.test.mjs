@@ -49,7 +49,7 @@ test("the gospel introduction is one sentence above the first section", async ()
 test("the gospel invitation links to the contact page", async () => {
     const html = await readExport("gospel.html");
 
-    assert.match(html, /<p>You don’t need to have every question answered before taking this step\. If you have any, find a local church or ask me <a href="\/contact">here<\/a>!<\/p>/);
+    assert.match(html, /<p>If you have questions, I encourage you to seek out a local church or ask me <a href="\/contact">here<\/a>!<\/p>/);
     assert.match(html, /receive the life He offers\.<\/p>/);
     assert.doesNotMatch(html, /Come to Jesus, grow in His love/);
 });
