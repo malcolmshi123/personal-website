@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
+import { joinWebpFrames } from "./animated-webp.mjs";
 import { projectWidths, writeSizes } from "./build-image-sizes.mjs";
 import { findBrowser } from "./browser.mjs";
 
@@ -14,6 +16,11 @@ const shots = [
     { theme: "dark", width: 1280, height: 720, output: "public/projects/personal-website-dark.webp", sizes: projectWidths },
     { theme: "light", width: 1200, height: 630, outputWidth: 1600, output: "assets/social-hill.webp", hide: ".site-header, .home, .hill-labels, .site-footer" },
 ];
+const recording = { width: 1280, height: 720, outputWidth: 960, output: "assets/theme-toggle.webp" };
+const restMs = 1800;
+const settleMs = 4000;
+const sunsetMs = 2000;
+const frameMs = 40;
 const hillTimeoutMs = 20000;
 const mimeTypes = {
     ".html": "text/html; charset=utf-8",
@@ -101,7 +108,7 @@ async function openPage(debuggerUrl) {
             pending.delete(message.id);
             message.error ? reject(new Error(message.error.message)) : resolve(message.result);
         } else {
-            listeners.get(message.method)?.();
+            listeners.get(message.method)?.(message.params);
         }
     };
     return {
@@ -112,6 +119,9 @@ async function openPage(debuggerUrl) {
         },
         once(method) {
             return new Promise((resolve) => listeners.set(method, resolve));
+        },
+        on(method, listener) {
+            listeners.set(method, listener);
         },
         close() {
             socket.close();
@@ -162,6 +172,69 @@ async function capture(page, url, { theme, width, height, outputWidth = width, o
     }
 }
 
+async function clickToggle(page) {
+    const { result } = await page.send("Runtime.evaluate", {
+        expression: "(() => { const box = document.querySelector('.theme-toggle').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; })()",
+        returnByValue: true,
+    });
+    const click = { ...result.value, button: "left", clickCount: 1 };
+    await page.send("Input.dispatchMouseEvent", { type: "mousePressed", ...click });
+    await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...click });
+}
+
+export function thinFrames(frames) {
+    const last = frames.at(-1);
+    const kept = [];
+    for (const frame of frames) {
+        const isSpaced = kept.length === 0 || frame.time - kept.at(-1).time >= frameMs;
+        if (isSpaced && last.time - frame.time >= frameMs) {
+            kept.push(frame);
+        }
+    }
+    return [...kept, last];
+}
+
+async function recordSwitch(page) {
+    const frames = [];
+    page.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+        frames.push({ image: Buffer.from(data, "base64"), time: metadata.timestamp * 1000 });
+        page.send("Page.screencastFrameAck", { sessionId });
+    });
+    await page.send("Page.startScreencast", { format: "jpeg", quality: 95 });
+    await pause(100);
+    await clickToggle(page);
+    await pause(sunsetMs);
+    await page.send("Page.stopScreencast");
+    return thinFrames(frames);
+}
+
+function frameDelays(frames) {
+    return frames.map((frame, index) => {
+        const isEdge = index === 0 || index === frames.length - 1;
+        return isEdge ? restMs / 2 : Math.round(frames[index + 1].time - frame.time);
+    });
+}
+
+async function recordToggle(page, url, { width, height, outputWidth, output }) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+    const loaded = page.once("Page.loadEventFired");
+    await page.send("Page.navigate", { url });
+    await loaded;
+    await waitForHill(page);
+    await pause(settleMs);
+
+    const sunset = await recordSwitch(page);
+    const sunrise = await recordSwitch(page);
+    const delays = [...frameDelays(sunset), ...frameDelays(sunrise)];
+    const frames = await Promise.all([...sunset, ...sunrise].map(async ({ image }, index) => ({
+        image: await sharp(image).resize({ width: outputWidth }).webp({ quality: 80 }).toBuffer(),
+        delay: delays[index],
+    })));
+    await writeFile(output, joinWebpFrames(frames, { width: outputWidth, height: Math.round(outputWidth * height / width) }));
+    console.log(`Wrote ${output} (${frames.length} frames).`);
+}
+
 async function main() {
     const root = path.resolve("out");
     if (!isFile(path.join(root, "index.html"))) {
@@ -180,6 +253,7 @@ async function main() {
         for (const shot of shots) {
             await capture(page, url, shot);
         }
+        await recordToggle(page, url, recording);
         page.close();
     } finally {
         browser.kill();
